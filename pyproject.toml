@@ -141,7 +141,7 @@ addopts = "-rxXs --cov=zulipterminal --no-cov-on-fail"
 
 [tool.ruff]
 line-length = 88
-target-version = "py37"
+target-version = "py311"
 exclude = [
     ".git",
     "__pycache__",
@@ -160,6 +160,12 @@ ignore = [
     "PLC1901",  # Allow explicit falsey checks in tests, eg. x == "" vs not x
     "SIM108", # Prefer ternary operator over if-else (as per zulip/zulip)
     "UP015", # Unnecessary open mode parameters [informative?]
+    # TODO: Remove this after passing an explicit `strict=` to zip()
+    "B905", # `zip()` without an explicit `strict=` parameter
+    # TODO: Remove these after modernizing type annotations for Python 3.11
+    "UP006", # Use `list` instead of `List` for type annotations
+    "UP007", # Use `X | Y` for type annotations
+    "UP035", # Deprecated import (eg. `typing.List`)
 ]
 select = [
     "ANN", # Annotations
