@@ -101,8 +101,9 @@ We also provide some sample Dockerfiles to build docker images in
 
 ### Installing into an isolated Python virtual environment
 
-With the python 3.6+ required for running, the following should work on most
-systems:
+With Python 3.11 or later, the following should work on most systems (the
+[FAQ](https://github.com/zulip/zulip-terminal/blob/main/docs/FAQ.md#what-python-versions-are-supported)
+lists the Python versions that each release supports):
 1. `python3 -m venv zt_venv`
    (creates a virtual environment named `zt_venv` in the current directory)
 2. `source zt_venv/bin/activate`
@@ -462,7 +463,7 @@ process similar to that in the previous section.
 $ pip3 install --user pipenv
 ```
 2. Initialize the pipenv virtual environment for zulip-term (using the default
-   python 3; use eg. `--python 3.6` to be more specific)
+   python 3; use eg. `--python 3.11` to be more specific)
 
 ```
 $ pipenv --three

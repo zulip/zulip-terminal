@@ -32,7 +32,7 @@ Please include as many of the following as possible:
 - **Operating system (and version):**
   eg. Debian Linux, Ubuntu Linux, macOS, WSL in Windows, Docker
 - **Python version (and implementation):**
-  eg. 3.8, 3.9, 3.10, ... (implementation is likely to be eg. CPython, or PyPy)
+  eg. 3.11, 3.12, 3.13, ... (implementation is likely to be eg. CPython, or PyPy)
 
 If possible, please provide details from the `About` menu: (hotkey: Meta + ?)
 (this can provide some of the details above)

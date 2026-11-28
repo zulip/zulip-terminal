@@ -1,7 +1,7 @@
 [tool.black]
 # Default line-length, but use explicit value here since used for isort & ruff
 line-length = 88
-target-version = ['py37']
+target-version = ['py311']
 
 [tool.coverage.run]
 branch = true
@@ -37,7 +37,7 @@ show_missing = true
 "iterm" = "iterm"
 
 [tool.isort]
-py_version = 37
+py_version = 311
 # Use black for the default settings (with adjustments listed below)
 profile = "black"
 # For compatibility with 'black' we'd want to set this consistently
@@ -47,7 +47,7 @@ atomic = true
 lines_after_imports = 2
 
 [tool.mypy]
-python_version = 3.7
+python_version = "3.11"
 
 # Logistics of what code to check and how to handle the data.
 # mypy_path = stubs/
@@ -138,18 +138,10 @@ check_untyped_defs = false
 minversion = "6.0"
 xfail_strict = true
 addopts = "-rxXs --cov=zulipterminal --no-cov-on-fail"
-filterwarnings = [
-    # distutils: imp module is deprecated in favor of importlib
-    # * python3.6/3.7/3.8
-    "ignore::DeprecationWarning:distutils.*:",
-    # bs4: ABCs must be imported from collections.abc, not collections, from python3.9
-    # * python 3.7/3.8
-    "ignore::DeprecationWarning:bs4.*:",
-]
 
 [tool.ruff]
 line-length = 88
-target-version = "py37"
+target-version = "py311"
 exclude = [
     ".git",
     "__pycache__",
@@ -168,6 +160,12 @@ ignore = [
     "PLC1901",  # Allow explicit falsey checks in tests, eg. x == "" vs not x
     "SIM108", # Prefer ternary operator over if-else (as per zulip/zulip)
     "UP015", # Unnecessary open mode parameters [informative?]
+    # TODO: Remove this after passing an explicit `strict=` to zip()
+    "B905", # `zip()` without an explicit `strict=` parameter
+    # TODO: Remove these after modernizing type annotations for Python 3.11
+    "UP006", # Use `list` instead of `List` for type annotations
+    "UP007", # Use `X | Y` for type annotations
+    "UP035", # Deprecated import (eg. `typing.List`)
 ]
 select = [
     "ANN", # Annotations
