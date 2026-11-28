@@ -38,8 +38,8 @@ Feedback on using these or any other implementations are welcome, such as those
 ## What Python versions are supported?
 
 Supported python versions depend on the release:
-- the current `main` branch in git is tested in CI on Python 3.7 to 3.13, but no upper limit is imposed
-- Release 0.7.0 was the last release to support Python 3.6 (maximum 3.10)
+- the current `main` branch in git requires Python 3.11 or later, and is tested in CI on CPython 3.11 to 3.13 and PyPy 3.11 to 3.12, but no upper limit is imposed
+- Release 0.7.0 was the last release to support Python 3.6-3.10 (maximum 3.10)
 - Release 0.6.0 was the last release to support Python 3.5 (maximum 3.9)
 
 Next releases will shift to supported Python versions.
