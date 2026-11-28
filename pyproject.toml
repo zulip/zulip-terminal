@@ -47,7 +47,7 @@ atomic = true
 lines_after_imports = 2
 
 [tool.mypy]
-python_version = 3.7
+python_version = "3.11"
 
 # Logistics of what code to check and how to handle the data.
 # mypy_path = stubs/
