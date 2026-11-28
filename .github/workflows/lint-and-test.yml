@@ -17,11 +17,11 @@ permissions:
   contents: read
 
 env:
-  LINTING_PYTHON_VERSION: 3.8
+  LINTING_PYTHON_VERSION: "3.13"
 
 jobs:
   mypy:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     name: Lint - Type consistency (mypy)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # 7.01
@@ -38,7 +38,7 @@ jobs:
         run: ./tools/run-mypy
 
   ruff:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     name: Lint - PEP8 & more (ruff)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # 7.01
@@ -55,7 +55,7 @@ jobs:
         run: ruff zulipterminal/ tests/ setup.py `tools/python_tools.py`
 
   isort:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     name: Lint - Import order (isort)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # 7.01
@@ -73,7 +73,7 @@ jobs:
         run: ./tools/run-isort-check
 
   black:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     name: Lint - Code format (black)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # 7.01
@@ -90,7 +90,7 @@ jobs:
         run: black --check zulipterminal/ tests/ setup.py `tools/python_tools.py`
 
   spellcheck:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     name: Lint - Spellcheck (codespell, typos)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # 7.01
@@ -107,7 +107,7 @@ jobs:
         run: ./tools/run-spellcheck
 
   hotkeys:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     name: Lint - Hotkeys & docs sync (lint-hotkeys)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # 7.01
@@ -124,7 +124,7 @@ jobs:
         run: ./tools/lint-hotkeys
 
   docstrings:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     name: Lint - Docstrings & docs sync (lint-docstring)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # 7.01
@@ -141,7 +141,7 @@ jobs:
         run: ./tools/lint-docstring
 
   gitlint:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     name: Lint - Commit text format (gitlint)
     steps:
       - name: 'PR commits +1'
@@ -170,8 +170,8 @@ jobs:
           gitlint --commits FETCH_HEAD..${{ github.event.pull_request.head.sha }}
 
   base_pytest:
-    runs-on: ubuntu-22.04
-    name: Install & test - CPython 3.7 (ubuntu), codecov
+    runs-on: ubuntu-latest
+    name: Install & test - CPython 3.11 (ubuntu), codecov
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # 7.01
         with:
@@ -179,7 +179,7 @@ jobs:
       - name: Install Python version
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # 7.0
         with:
-          python-version: 3.7
+          python-version: 3.11
           cache: 'pip'
           cache-dependency-path: 'setup.py'
       - name: Output Python version
@@ -198,7 +198,7 @@ jobs:
           token: ${{ secrets.CODECOV_TOKEN }}
 
   isolated-commits:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     name: Ensure isolated PR commits
     needs:
       - mypy
@@ -237,18 +237,10 @@ jobs:
       fail-fast: false
       matrix:
         env:
-          - {PYTHON: 3.8, OS: ubuntu-24.04, NAME: "CPython 3.8 (ubuntu)", EXPECT: "Linux"}
-          - {PYTHON: 3.9, OS: ubuntu-24.04, NAME: "CPython 3.9 (ubuntu)", EXPECT: "Linux"}
-          - {PYTHON: "3.10", OS: ubuntu-24.04, NAME: "CPython 3.10 (ubuntu)", EXPECT: "Linux"}
-          - {PYTHON: "3.11", OS: ubuntu-24.04, NAME: "CPython 3.11 (ubuntu)", EXPECT: "Linux"}
-          - {PYTHON: "3.12", OS: ubuntu-24.04, NAME: "CPython 3.12 (ubuntu)", EXPECT: "Linux"}
-          - {PYTHON: "3.13", OS: ubuntu-24.04, NAME: "CPython 3.13 (ubuntu)", EXPECT: "Linux"}
-          - {PYTHON: 'pypy-3.7', OS: ubuntu-24.04, NAME: "PyPy 3.7 (ubuntu)", EXPECT: "Linux"}
-          - {PYTHON: 'pypy-3.8', OS: ubuntu-24.04, NAME: "PyPy 3.8 (ubuntu)", EXPECT: "Linux"}
-          - {PYTHON: 'pypy-3.9', OS: ubuntu-24.04, NAME: "PyPy 3.9 (ubuntu)", EXPECT: "Linux"}
-          - {PYTHON: 'pypy-3.10', OS: ubuntu-24.04, NAME: "PyPy 3.10 (ubuntu)", EXPECT: "Linux"}
-          - {PYTHON: 'pypy-3.11', OS: ubuntu-24.04, NAME: "PyPy 3.11 (ubuntu)", EXPECT: "Linux"}
-          - {PYTHON: 'pypy-3.12', OS: ubuntu-24.04, NAME: "PyPy 3.12 (ubuntu)", EXPECT: "Linux"}
+          - {PYTHON: "3.12", OS: ubuntu-latest, NAME: "CPython 3.12 (ubuntu)", EXPECT: "Linux"}
+          - {PYTHON: "3.13", OS: ubuntu-latest, NAME: "CPython 3.13 (ubuntu)", EXPECT: "Linux"}
+          - {PYTHON: 'pypy-3.11', OS: ubuntu-latest, NAME: "PyPy 3.11 (ubuntu)", EXPECT: "Linux"}
+          - {PYTHON: 'pypy-3.12', OS: ubuntu-latest, NAME: "PyPy 3.12 (ubuntu)", EXPECT: "Linux"}
           - {PYTHON: '3.11', OS: macos-latest, NAME: "CPython 3.11 (macos)", EXPECT: "MacOS"}
           - {PYTHON: "3.13", OS: macos-latest, NAME: "CPython 3.13 (macos)", EXPECT: "MacOS"}
     env:

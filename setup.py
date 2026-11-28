@@ -71,10 +71,6 @@ setup(
         "Topic :: Communications :: Chat",
         "License :: OSI Approved :: Apache Software License",
         "Programming Language :: Python :: 3 :: Only",
-        "Programming Language :: Python :: 3.7",
-        "Programming Language :: Python :: 3.8",
-        "Programming Language :: Python :: 3.9",
-        "Programming Language :: Python :: 3.10",
         "Programming Language :: Python :: 3.11",
         "Programming Language :: Python :: 3.12",
         "Programming Language :: Python :: 3.13",
@@ -87,7 +83,7 @@ setup(
         "Issues": "https://github.com/zulip/zulip-terminal/issues",
         "Hot Keys": "https://github.com/zulip/zulip-terminal/blob/main/docs/hotkeys.md",
     },
-    python_requires=">=3.7",
+    python_requires=">=3.11",
     keywords="",
     packages=find_packages(exclude=["tests", "tests.*"]),
     zip_safe=True,
@@ -111,11 +107,7 @@ setup(
         "zulip>=0.8.2,<0.9.0",  # Next release, 0.9.0, requires Python 3.9
         "urwid_readline>=0.15.1",
         "beautifulsoup4>=4.13.4",
-        "lxml>=5.3.0; implementation_name != 'pypy' or python_version >= '3.9'",
-        # lxml 6 has no PyPy 3.8 wheels, and 6.2.0 cannot be built on Python 3.8
-        "lxml>=5.3.0,<6; implementation_name == 'pypy' and python_version == '3.8'",
-        # lxml 5 cannot be imported on PyPy 3.7
-        "lxml==4.9.4; implementation_name == 'pypy' and python_version < '3.8'",
+        "lxml>=5.3.0",
         "pygments>=2.17.2,<2.18.0",  # 2.18.0 will drop support for Python 3.7
         "typing_extensions>=4.6.0",
         "python-dateutil>=2.8.2",
