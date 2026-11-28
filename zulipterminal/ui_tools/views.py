@@ -958,7 +958,7 @@ class PopUpView(urwid.Frame):
         title: str,
         header: Optional[Any] = None,
         footer: Optional[Any] = None,
-        return_to: Optional[Tuple[str, str]] = None,
+        return_to: Optional[str] = None,
     ) -> None:
         self.controller = controller
         self.command = command
@@ -1001,22 +1001,21 @@ class PopUpView(urwid.Frame):
     @staticmethod
     def build_footer_parts(
         command: str,
-        return_to: Optional[Tuple[str, str]] = None,
+        return_to: Optional[str] = None,
         scrollable: bool = False,
     ) -> List[str]:
         parts: List[str] = []
         if scrollable:
-            parts.append("Scroll [up/down]")
+            parts.append("Scroll [↑/↓]")
 
         if return_to:
-            parent_title, own_cmd = return_to
             ret_keys = list(
                 dict.fromkeys(
-                    display_keys_for_command(own_cmd)
+                    display_keys_for_command(return_to)
                     + display_keys_for_command("EXIT_POPUP")
                 )
             )
-            parts.append(f"Return to {parent_title} [{', '.join(ret_keys)}]")
+            parts.append(f"Go back [{', '.join(ret_keys)}]")
             exit_keys = list(dict.fromkeys(display_keys_for_command(command)))
             if exit_keys:
                 parts.append(f"Exit [{', '.join(exit_keys)}]")
@@ -1628,7 +1627,7 @@ class StreamMembersView(PopUpView):
             "STREAM_INFO",
             popup_width,
             title,
-            return_to=("Stream Info", "STREAM_MEMBERS"),
+            return_to="STREAM_MEMBERS",
         )
 
     def keypress(self, size: urwid_Size, key: str) -> str:
@@ -1911,7 +1910,7 @@ class EditHistoryView(PopUpView):
             "MSG_INFO",
             width,
             title,
-            return_to=("Message Info", "EDIT_HISTORY"),
+            return_to="EDIT_HISTORY",
         )
 
     def _make_edit_block(self, snapshot: Dict[str, Any], tag: EditHistoryTag) -> Any:
@@ -2017,7 +2016,7 @@ class FullRenderedMsgView(PopUpView):
             title,
             urwid.Pile(msg_box.header),
             urwid.Pile(msg_box.footer),
-            return_to=("Message Info", "FULL_RENDERED_MESSAGE"),
+            return_to="FULL_RENDERED_MESSAGE",
         )
 
     def keypress(self, size: urwid_Size, key: str) -> str:
@@ -2070,7 +2069,7 @@ class FullRawMsgView(PopUpView):
             title,
             urwid.Pile(msg_box.header),
             urwid.Pile(msg_box.footer),
-            return_to=("Message Info", "FULL_RAW_MESSAGE"),
+            return_to="FULL_RAW_MESSAGE",
         )
 
     def keypress(self, size: urwid_Size, key: str) -> str:

@@ -236,13 +236,11 @@ class Controller:
         footer = None
         footer_height = 0
         if to_show.footer_parts:
-            footer_columns = urwid.Columns(
-                [
-                    ("weight", len(part) + 2, urwid.Text(part, align="center"))
-                    for part in to_show.footer_parts
-                ]
-            )
-            footer_map = urwid.AttrMap(urwid.Filler(footer_columns), style)
+            cols: List[Any] = [urwid.Text("")]
+            for part in to_show.footer_parts:
+                cols.append(("pack", urwid.Text(part)))
+                cols.append(urwid.Text(""))
+            footer_map = urwid.AttrMap(urwid.Filler(urwid.Columns(cols)), style)
             footer_box_adapter = urwid.BoxAdapter(footer_map, height=1)
             footer_bottom = urwid.AttrMap(urwid.Divider("▀"), "popup_border")
             footer = urwid.Pile([footer_box_adapter, footer_bottom])
