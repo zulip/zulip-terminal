@@ -1,7 +1,7 @@
 [tool.black]
 # Default line-length, but use explicit value here since used for isort & ruff
 line-length = 88
-target-version = ['py37']
+target-version = ['py311']
 
 [tool.coverage.run]
 branch = true
@@ -37,7 +37,7 @@ show_missing = true
 "iterm" = "iterm"
 
 [tool.isort]
-py_version = 37
+py_version = 311
 # Use black for the default settings (with adjustments listed below)
 profile = "black"
 # For compatibility with 'black' we'd want to set this consistently
