@@ -493,7 +493,10 @@ class Model:
     ) -> int:
         # The reaction.user_id field was added in Zulip v3.0, ZFL 2 so we need to
         # check both the reaction.user.{user_id/id} fields too for pre v3 support.
-        user = reaction.get("user", {})
+        # NOTE: The server does not send reaction objects with "user": None.
+        # Reaction-handling code may do, complicating the get logic
+        # TODO: Remove when minimum Zulip version is bumped
+        user = reaction.get("user") or {}
         assert isinstance(user, dict)
         user_id = user.get("id") or user.get("user_id") or reaction.get("user_id")
         assert isinstance(user_id, int)
