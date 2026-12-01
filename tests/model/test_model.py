@@ -811,6 +811,11 @@ class TestModel:
                 202,
                 id="reaction_user",
             ),
+            case(
+                {"user": None, "user_id": 789},
+                789,
+                id="reaction_null_user",
+            ),
         ],
     )
     def test_get_user_id_from_reaction_success(
