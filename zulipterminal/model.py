@@ -1551,7 +1551,15 @@ class Model:
                 if self.is_user_subscribed_to_stream(stream_id):
                     subscribers = self.stream_dict[stream_id]["subscribers"]
                     if event["op"] == "peer_add":
-                        subscribers.extend(user_ids)
+                        for user_id in user_ids:
+                            # A user_id may already be present in
+                            # subscribers if the server redelivers the
+                            # peer_add event (e.g. event-queue replay
+                            # after a reconnect), or due to some other
+                            # timing/sync issue with the server. Avoid
+                            # appending a duplicate in that case.
+                            if user_id not in subscribers:
+                                subscribers.append(user_id)
                     else:
                         for user_id in user_ids:
                             # A user_id may not be present in subscribers
