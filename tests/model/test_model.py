@@ -4208,6 +4208,28 @@ class TestModel:
         new_subscribers = model.stream_dict[2]["subscribers"]
         assert new_subscribers == [1001, 11, 12]
 
+    def test__handle_subscription_event_peer_add_user_already_subscribed(
+        self, model, mocker, stream_dict
+    ):
+        # Regression test for #1704: peer_add for a user_id that is
+        # already present in subscribers (e.g. an event-queue replay
+        # after a reconnect, or stale state from a missed peer_remove)
+        # should not create a duplicate entry.
+        event = {
+            "type": "subscription",
+            "op": "peer_add",
+            "stream_ids": [2],
+            "user_ids": [12],  # already present in subscribers
+        }
+
+        model.stream_dict = stream_dict
+        model.server_feature_level = 35
+
+        model._handle_subscription_event(event)
+
+        new_subscribers = model.stream_dict[2]["subscribers"]
+        assert new_subscribers == [1001, 11, 12]
+
     # NOTE: This only applies to feature level 34/35+
     @pytest.mark.parametrize(
         "event, feature_level, expected_subscribers",
