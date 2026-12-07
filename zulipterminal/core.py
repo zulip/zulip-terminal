@@ -236,9 +236,15 @@ class Controller:
         footer = None
         footer_height = 0
         if to_show.footer_parts:
-            footer_text = urwid.Text("  ".join(to_show.footer_parts), align="center")
-            footer = urwid.BoxAdapter(urwid.Filler(footer_text), height=1)
-            footer_height = 1
+            cols: List[Any] = [urwid.Text("")]
+            for part in to_show.footer_parts:
+                cols.append(("pack", urwid.Text(part)))
+                cols.append(urwid.Text(""))
+            footer_map = urwid.AttrMap(urwid.Filler(urwid.Columns(cols)), style)
+            footer_box_adapter = urwid.BoxAdapter(footer_map, height=1)
+            footer_bottom = urwid.AttrMap(urwid.Divider("▀"), "popup_border")
+            footer = urwid.Pile([footer_box_adapter, footer_bottom])
+            footer_height = 2
 
         self.loop.widget = urwid.Overlay(
             urwid.AttrMap(
@@ -247,8 +253,8 @@ class Controller:
             self.view,
             align="center",
             valign="middle",
-            # +2 to both of the following, due to LineBox
-            # +2 to height, due to title enhancement
+            # +2 to width, due to LineBox
+            # +4 for the LineBox and title; add footer_height when a hint appears.
             width=to_show.width + 2,
             height=to_show.height + 4 + footer_height,
         )
