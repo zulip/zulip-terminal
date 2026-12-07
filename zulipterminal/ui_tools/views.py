@@ -2117,6 +2117,7 @@ class EmojiPickerView(PopUpView):
             popup_width,
             title,
             header=search_box,
+            scrollable=False,
         )
         self.set_focus("header")
         self.controller.enter_editor_mode_with(self.emoji_search)
