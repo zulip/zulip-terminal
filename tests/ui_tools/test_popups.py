@@ -1653,6 +1653,7 @@ class TestStreamMembersView:
         )
         self.controller.model.get_other_subscribers_in_stream.return_value = []
         self.controller.model.user_full_name = ""
+        self.controller.model.server_feature_level = 40
         mocker.patch(LISTWALKER, return_value=[])
         stream_id = 10
         self.stream_members_view = StreamMembersView(self.controller, stream_id)
@@ -1669,6 +1670,17 @@ class TestStreamMembersView:
         self.controller.show_stream_info.assert_called_once_with(
             stream_id=stream_id,
         )
+
+    @pytest.mark.parametrize("server_feature_level", [254, 255])
+    def test_title(self, server_feature_level: int) -> None:
+        self.controller.model.server_feature_level = server_feature_level
+        terminology = stream_or_channel(server_feature_level)
+
+        stream_members_view = StreamMembersView(
+            self.controller, self.stream_members_view.stream_id
+        )
+
+        assert stream_members_view.title == f"{terminology} Members (up/down scrolls)"
 
 
 class TestEmojiPickerView:

@@ -1581,12 +1581,13 @@ class StreamMembersView(PopUpView):
         self.stream_id = stream_id
         self.controller = controller
         model = controller.model
+        terminology = stream_or_channel(self.controller.model.server_feature_level)
 
         user_ids = model.get_other_subscribers_in_stream(stream_id=stream_id)
         user_names = [model.user_name_from_id(id) for id in user_ids]
         sorted_user_names = sorted(user_names)
         sorted_user_names.insert(0, model.user_full_name)
-        title = "Stream Members (up/down scrolls)"
+        title = f"{terminology} Members (up/down scrolls)"
 
         stream_users_content = [("", [(name, "") for name in sorted_user_names])]
         popup_width, column_width = self.calculate_table_widths(
