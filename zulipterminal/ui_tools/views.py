@@ -845,9 +845,10 @@ class LeftColumnView(urwid.Pile):
         }
 
         self.view.stream_w = StreamsView(streams_btn_list, self.view)
+        terminology = stream_or_channel(self.model.server_feature_level)
         w = urwid.LineBox(
             self.view.stream_w,
-            title="Streams",
+            title=f"{terminology}s",
             title_attr="column_title",
             tlcorner=COLUMN_TITLE_BAR_LINE,
             tline=COLUMN_TITLE_BAR_LINE,
