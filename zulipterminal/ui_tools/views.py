@@ -41,6 +41,7 @@ from zulipterminal.helper import (
     match_emoji,
     match_stream,
     match_user,
+    stream_or_channel,
 )
 from zulipterminal.platform_code import detected_platform, detected_python_in_full
 from zulipterminal.server_url import near_message_url
@@ -1386,6 +1387,7 @@ class StreamInfoView(PopUpView):
         self.stream_id = stream_id
         self.controller = controller
         stream = controller.model.stream_dict[stream_id]
+        terminology = stream_or_channel(self.controller.model.server_feature_level)
 
         # New in feature level 30, server version 4.0
         stream_creation_date = stream["date_created"]
@@ -1432,16 +1434,18 @@ class StreamInfoView(PopUpView):
 
         self._stream_email = controller.model.get_stream_email_address(stream_id)
         if self._stream_email is None:
-            stream_copy_text = "< Stream email is unavailable >"
+            stream_copy_text = f"< {terminology} email is unavailable >"
         else:
             email_keys = ", ".join(
                 map(repr, display_keys_for_command("COPY_STREAM_EMAIL"))
             )
-            stream_copy_text = f"Press {email_keys} to copy Stream email address"
+            stream_copy_text = f"Press {email_keys} to copy {terminology} email address"
 
         weekly_traffic = stream["stream_weekly_traffic"]
         weekly_msg_count = (
-            "Stream created recently" if weekly_traffic is None else str(weekly_traffic)
+            f"{terminology} created recently"
+            if weekly_traffic is None
+            else str(weekly_traffic)
         )
 
         title = f"{stream_marker} {stream['name']}"
@@ -1455,25 +1459,25 @@ class StreamInfoView(PopUpView):
         # NOTE: This is treated as a member to make it easier to test
         self._stream_info_content = [
             (
-                "Stream Details",
+                f"{terminology} Details",
                 [
-                    ("Stream ID", f"{self.stream_id}"),
-                    ("Type of Stream", f"{type_of_stream}"),
+                    (f"{terminology} ID", f"{self.stream_id}"),
+                    (f"Type of {terminology}", f"{type_of_stream}"),
                 ]
                 + date_created
                 + message_retention_days
                 + [
                     ("Weekly Message Count", str(weekly_msg_count)),
                     (
-                        "Stream Members",
+                        f"{terminology} Members",
                         f"{total_members} (Press {member_keys} to view list)",
                     ),
-                    ("Stream email", stream_copy_text),
-                    ("History of Stream", f"{availability_of_history}"),
+                    (f"{terminology} email", stream_copy_text),
+                    (f"History of {terminology}", f"{availability_of_history}"),
                     ("Posting Policy", f"{stream_policy}"),
                 ],
             ),
-            ("Stream settings", []),
+            (f"{terminology} settings", []),
         ]  # type: PopUpViewTableContent
 
         popup_width, column_widths = self.calculate_table_widths(
@@ -1555,13 +1559,20 @@ class StreamInfoView(PopUpView):
     def toggle_visual_notification(self, button: Any, new_state: bool) -> None:
         self.controller.model.toggle_stream_visual_notifications(self.stream_id)
 
-    def keypress(self, size: urwid_Size, key: str) -> str:
+    def keypress(
+        self,
+        size: urwid_Size,
+        key: str,
+    ) -> str:
+        terminology = stream_or_channel(self.controller.model.server_feature_level)
         if is_command_key("STREAM_MEMBERS", key):
             self.controller.show_stream_members(stream_id=self.stream_id)
         elif (
             is_command_key("COPY_STREAM_EMAIL", key) and self._stream_email is not None
         ):
-            self.controller.copy_to_clipboard(self._stream_email, "Stream email")
+            self.controller.copy_to_clipboard(
+                self._stream_email, f"{terminology} email"
+            )
         return super().keypress(size, key)
 
 
