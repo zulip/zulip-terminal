@@ -22,7 +22,7 @@ from zulipterminal.config.symbols import (
     COLUMN_TITLE_BAR_LINE,
 )
 from zulipterminal.config.ui_sizes import LEFT_WIDTH, RIGHT_WIDTH, TAB_WIDTH
-from zulipterminal.helper import asynch
+from zulipterminal.helper import asynch, stream_or_channel
 from zulipterminal.platform_code import MOUSE_SELECTION_KEY, detected_platform
 from zulipterminal.ui_tools.boxes import MessageSearchBox, WriteBox
 from zulipterminal.ui_tools.views import (
@@ -62,8 +62,10 @@ class View(urwid.WidgetWrap):
         return self.stream_topic_map.get(stream_id, None)
 
     def left_column_view(self) -> Any:
+        terminology = stream_or_channel(self.model.server_feature_level)
         tab = TabView(
-            f"{AUTOHIDE_TAB_LEFT_ARROW} STREAMS & TOPICS {AUTOHIDE_TAB_LEFT_ARROW}"
+            f"{AUTOHIDE_TAB_LEFT_ARROW} {terminology.upper()}S & TOPICS"
+            f" {AUTOHIDE_TAB_LEFT_ARROW}"
         )
         panel = LeftColumnView(self)
         return panel, tab

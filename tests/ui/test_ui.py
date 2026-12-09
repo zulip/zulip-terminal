@@ -6,6 +6,8 @@ from urwid import Widget
 
 from zulipterminal.api_types import Composition
 from zulipterminal.config.keys import keys_for_command
+from zulipterminal.config.symbols import AUTOHIDE_TAB_LEFT_ARROW
+from zulipterminal.helper import stream_or_channel
 from zulipterminal.ui import LEFT_WIDTH, RIGHT_WIDTH, TAB_WIDTH, View
 from zulipterminal.urwid_types import urwid_Box
 
@@ -27,6 +29,7 @@ class TestView:
         mocker.patch("zulipterminal.ui_tools.views.urwid.Frame")
         mocker.patch("zulipterminal.ui_tools.views.MessageView")
         mocker.patch(MODULE + ".RightColumnView")
+        self.model.server_feature_level = 40
 
     @pytest.fixture
     def view(self, mocker: MockerFixture) -> View:
@@ -54,6 +57,21 @@ class TestView:
         return_value = view.left_column_view()
 
         assert return_value == (left_view(view), left_tab())
+
+    @pytest.mark.parametrize("server_feature_level", [254, 255])
+    def test_left_column_view__tab_label(
+        self, mocker: MockerFixture, view: View, server_feature_level: int
+    ) -> None:
+        view.model.server_feature_level = server_feature_level
+        terminology = stream_or_channel(server_feature_level)
+        left_tab = mocker.patch(MODULE + ".TabView")
+
+        view.left_column_view()
+
+        left_tab.assert_called_once_with(
+            f"{AUTOHIDE_TAB_LEFT_ARROW} {terminology.upper()}S & TOPICS"
+            f" {AUTOHIDE_TAB_LEFT_ARROW}"
+        )
 
     def test_middle_column_view(self, view: View, mocker: MockerFixture) -> None:
         middle_view = mocker.patch(MODULE + ".MiddleColumnView")
