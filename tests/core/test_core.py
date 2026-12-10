@@ -11,7 +11,7 @@ from pytest_mock import MockerFixture
 
 from zulipterminal.config.themes import generate_theme
 from zulipterminal.core import Controller
-from zulipterminal.helper import Index
+from zulipterminal.helper import Index, stream_or_channel
 from zulipterminal.version import ZT_VERSION
 
 
@@ -481,8 +481,10 @@ class TestController:
     @pytest.mark.parametrize(
         "muted_streams, action", [({205, 89}, "unmuting"), ({89}, "muting")]
     )
+    @pytest.mark.parametrize("server_feature_level", [254, 255])
     def test_stream_muting_confirmation_popup(
         self,
+        server_feature_level: int,
         mocker: MockerFixture,
         controller: Controller,
         muted_streams: Set[int],
@@ -495,11 +497,13 @@ class TestController:
         partial = mocker.patch(MODULE + ".partial")
         controller.model.muted_streams = muted_streams
         controller.loop = mocker.Mock()
+        controller.model.server_feature_level = server_feature_level
+        terminology = stream_or_channel(server_feature_level).lower()
 
         controller.stream_muting_confirmation_popup(stream_id, stream_name)
 
         text.assert_called_with(
-            ("bold", f"Confirm {action} of stream '{stream_name}' ?"),
+            ("bold", f"Confirm {action} of {terminology} '{stream_name}' ?"),
             "center",
         )
         pop_up.assert_called_once_with(controller, text(), partial())
