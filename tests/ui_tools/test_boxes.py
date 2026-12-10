@@ -24,7 +24,7 @@ from zulipterminal.config.symbols import (
     STREAM_MARKER_WEB_PUBLIC,
 )
 from zulipterminal.config.ui_mappings import StreamAccessType
-from zulipterminal.helper import Index, MinimalUserData
+from zulipterminal.helper import Index, MinimalUserData, stream_or_channel
 from zulipterminal.ui_tools.boxes import (
     MAX_MESSAGE_LENGTH_CONFIRMATION_POPUP,
     PanelSearchBox,
@@ -1791,6 +1791,31 @@ class TestWriteBox:
             assert write_box.FOCUS_MESSAGE_BOX_BODY == focus_val(  # noqa: SIM300
                 expected_focus_col_name
             )
+
+    @pytest.mark.parametrize("server_feature_level", [254, 255])
+    def test_keypress_CYCLE_COMPOSE_FOCUS__invalid_stream_name(
+        self,
+        write_box: WriteBox,
+        widget_size: Callable[[Widget], urwid_Size],
+        server_feature_level: int,
+    ) -> None:
+        write_box.model.server_feature_level = server_feature_level
+        write_box.model.is_valid_stream.return_value = False
+        terminology = stream_or_channel(server_feature_level).lower()
+        write_box.stream_box_view(stream_id=10)
+        write_box.focus_position = write_box.FOCUS_CONTAINER_HEADER
+        size = widget_size(write_box)
+
+        write_box.keypress(size, primary_key_for_command("CYCLE_COMPOSE_FOCUS"))
+
+        write_box.view.controller.report_error.assert_called_once_with(
+            [
+                f"Invalid {terminology} name. Use "
+                f"{primary_display_key_for_command('AUTOCOMPLETE')} or "
+                f"{primary_display_key_for_command('AUTOCOMPLETE_REVERSE')}"
+                " to autocomplete."
+            ]
+        )
 
     @pytest.mark.parametrize("key", keys_for_command("MARKDOWN_HELP"))
     def test_keypress_MARKDOWN_HELP(
