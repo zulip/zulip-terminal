@@ -10,7 +10,7 @@ from urwid import Columns, Pile, Text, Widget
 from zulipterminal.api_types import Message
 from zulipterminal.config.keys import is_command_key, keys_for_command
 from zulipterminal.config.ui_mappings import EDIT_MODE_CAPTIONS
-from zulipterminal.helper import CustomProfileData, TidiedUserInfo
+from zulipterminal.helper import CustomProfileData, TidiedUserInfo, stream_or_channel
 from zulipterminal.ui_tools.messages import MessageBox
 from zulipterminal.ui_tools.views import (
     AboutView,
@@ -1432,18 +1432,35 @@ class TestStreamInfoView:
         # + 3(checkboxes) + [2-5](fields, depending upon server_feature_level)
         assert stream_info_view.height == expected_height
 
-    def test_stream_info_content__sections(self) -> None:
-        assert len(self.stream_info_view._stream_info_content) == 2
+    @pytest.mark.parametrize("server_feature_level", [254, 255])
+    def test_stream_info_content__sections(self, server_feature_level: int) -> None:
+        model = self.controller.model
+        model.server_feature_level = server_feature_level
+        terminology = stream_or_channel(model.server_feature_level)
+        stream_info_view = StreamInfoView(self.controller, self.stream_id)
+        assert len(stream_info_view._stream_info_content) == 2
 
-        stream_details, stream_settings = self.stream_info_view._stream_info_content
-        assert stream_details[0] == "Stream Details"
-        assert stream_settings[0] == "Stream settings"
+        stream_details, stream_settings = stream_info_view._stream_info_content
+        assert stream_details[0] == f"{terminology} Details"
+        assert stream_settings[0] == f"{terminology} settings"
 
     @pytest.mark.parametrize(
-        "stream_email_present, expected_copy_text",
+        "server_feature_level, stream_email_present, expected_copy_text",
         [
-            (False, "< Stream email is unavailable >"),
-            (True, "Press 'c' to copy Stream email address"),
+            case(254, False, "< Stream email is unavailable >", id="ZFL=254_absent"),
+            case(
+                254,
+                True,
+                "Press 'c' to copy Stream email address",
+                id="ZFL=254_present",
+            ),
+            case(255, False, "< Channel email is unavailable >", id="ZFL=255_absent"),
+            case(
+                255,
+                True,
+                "Press 'c' to copy Channel email address",
+                id="ZFL=255_present",
+            ),
         ],
     )
     def test_stream_info_content__email_copy_text(
@@ -1451,12 +1468,15 @@ class TestStreamInfoView:
         general_stream: Dict[str, Any],
         stream_email_present: bool,
         expected_copy_text: str,
+        server_feature_level: int,
     ) -> None:
         if not stream_email_present:
             del general_stream["email_address"]
             self.controller.model.get_stream_email_address.return_value = None
 
         model = self.controller.model
+        model.server_feature_level = server_feature_level
+        terminology = stream_or_channel(model.server_feature_level)
         stream_id = general_stream["stream_id"]
         model.stream_dict = {stream_id: general_stream}
 
@@ -1466,16 +1486,21 @@ class TestStreamInfoView:
         stream_details, _ = stream_info_view._stream_info_content
         stream_details_data = stream_details[1]
 
-        assert ("Stream email", expected_copy_text) in stream_details_data
+        assert (f"{terminology} email", expected_copy_text) in stream_details_data
 
     @pytest.mark.parametrize("normalized_email_address", ("user@example.com", None))
     @pytest.mark.parametrize("key", keys_for_command("COPY_STREAM_EMAIL"))
+    @pytest.mark.parametrize("server_feature_level", [254, 255])
     def test_keypress_copy_stream_email(
         self,
         key: str,
         normalized_email_address: Optional[str],
         widget_size: Callable[[Widget], urwid_Size],
+        server_feature_level: int,
     ) -> None:
+        model = self.controller.model
+        model.server_feature_level = server_feature_level
+        terminology = stream_or_channel(model.server_feature_level)
         size = widget_size(self.stream_info_view)
         # This patches inside the object, which is fragile but tests the logic
         # Note that the assert uses the same variable
@@ -1485,7 +1510,7 @@ class TestStreamInfoView:
 
         if normalized_email_address is not None:
             self.controller.copy_to_clipboard.assert_called_once_with(
-                self.stream_info_view._stream_email, "Stream email"
+                self.stream_info_view._stream_email, f"{terminology} email"
             )
         else:
             self.controller.copy_to_clipboard.assert_not_called()
@@ -1628,6 +1653,7 @@ class TestStreamMembersView:
         )
         self.controller.model.get_other_subscribers_in_stream.return_value = []
         self.controller.model.user_full_name = ""
+        self.controller.model.server_feature_level = 40
         mocker.patch(LISTWALKER, return_value=[])
         stream_id = 10
         self.stream_members_view = StreamMembersView(self.controller, stream_id)
@@ -1644,6 +1670,17 @@ class TestStreamMembersView:
         self.controller.show_stream_info.assert_called_once_with(
             stream_id=stream_id,
         )
+
+    @pytest.mark.parametrize("server_feature_level", [254, 255])
+    def test_title(self, server_feature_level: int) -> None:
+        self.controller.model.server_feature_level = server_feature_level
+        terminology = stream_or_channel(server_feature_level)
+
+        stream_members_view = StreamMembersView(
+            self.controller, self.stream_members_view.stream_id
+        )
+
+        assert stream_members_view.title == f"{terminology} Members (up/down scrolls)"
 
 
 class TestEmojiPickerView:

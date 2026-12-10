@@ -20,6 +20,7 @@ from zulipterminal.helper import (
     powerset,
     process_media,
     sort_unread_topics,
+    stream_or_channel,
 )
 
 
@@ -652,3 +653,15 @@ def test_open_media_tool_exception(
     open_media(controller, tool, media_path)
 
     controller.report_error.assert_called_once_with(error)
+
+
+@pytest.mark.parametrize(
+    "server_feature_level, expected",
+    [
+        case(254, "Stream", id="ZFL=254"),
+        case(255, "Channel", id="ZFL=255"),
+        case(256, "Channel", id="ZFL=256"),
+    ],
+)
+def test_stream_or_channel(server_feature_level: int, expected: str) -> None:
+    assert stream_or_channel(server_feature_level) == expected
