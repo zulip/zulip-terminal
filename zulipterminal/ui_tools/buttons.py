@@ -26,7 +26,12 @@ from zulipterminal.config.symbols import (
     STARRED_MESSAGES_MARKER,
 )
 from zulipterminal.config.ui_mappings import EDIT_MODE_CAPTIONS, STREAM_ACCESS_TYPE
-from zulipterminal.helper import StreamData, hash_util_decode, process_media
+from zulipterminal.helper import (
+    StreamData,
+    hash_util_decode,
+    process_media,
+    stream_or_channel,
+)
 from zulipterminal.urwid_types import urwid_MarkupTuple, urwid_Size
 
 
@@ -599,7 +604,8 @@ class MessageLinkButton(urwid.Button):
         ):
             # TODO: Narrow to the concerned stream in a 'preview' mode or
             # report whether the stream id is invalid instead.
-            return "The stream seems to be either unknown or unsubscribed"
+            terminology = stream_or_channel(model.server_feature_level).lower()
+            return f"The {terminology} seems to be either unknown or unsubscribed"
 
         # Patch the optional value.
         if not stream_id:
