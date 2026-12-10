@@ -48,6 +48,7 @@ from zulipterminal.helper import (
     match_topics,
     match_user,
     match_user_name_and_email,
+    stream_or_channel,
 )
 from zulipterminal.ui_tools.buttons import EditModeButton
 from zulipterminal.urwid_types import urwid_Size
@@ -959,8 +960,11 @@ class WriteBox(urwid.Pile):
                         else:
                             stream_name = header[self.FOCUS_HEADER_BOX_STREAM].text
                         if not self.model.is_valid_stream(stream_name):
+                            terminology = stream_or_channel(
+                                self.model.server_feature_level
+                            ).lower()
                             invalid_stream_error = (
-                                "Invalid stream name."
+                                f"Invalid {terminology} name."
                                 " Use {} or {} to autocomplete.".format(
                                     primary_display_key_for_command("AUTOCOMPLETE"),
                                     primary_display_key_for_command(
