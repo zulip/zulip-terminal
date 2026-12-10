@@ -26,7 +26,7 @@ from zulipterminal.config.ui_sizes import (
     MAX_LINEAR_SCALING_WIDTH,
     MIN_SUPPORTED_POPUP_WIDTH,
 )
-from zulipterminal.helper import asynch, suppress_output
+from zulipterminal.helper import asynch, stream_or_channel, suppress_output
 from zulipterminal.model import Model
 from zulipterminal.platform_code import detected_platform
 from zulipterminal.ui import Screen, View
@@ -547,8 +547,9 @@ class Controller:
     ) -> None:
         currently_muted = self.model.is_muted_stream(stream_id)
         type_of_action = "unmuting" if currently_muted else "muting"
+        terminology = stream_or_channel(self.model.server_feature_level).lower()
         question = urwid.Text(
-            ("bold", f"Confirm {type_of_action} of stream '{stream_name}' ?"),
+            ("bold", f"Confirm {type_of_action} of {terminology} '{stream_name}' ?"),
             "center",
         )
         mute_this_stream = partial(self.model.toggle_stream_muted_status, stream_id)
