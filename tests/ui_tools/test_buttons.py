@@ -1,3 +1,4 @@
+from copy import deepcopy
 from typing import Any, Callable, Dict, List, Optional, Tuple, Union
 
 import pytest
@@ -8,6 +9,7 @@ from urwid import AttrMap, Overlay, Widget
 from zulipterminal.api_types import Message
 from zulipterminal.config.keys import keys_for_command
 from zulipterminal.config.symbols import CHECK_MARK, MUTE_MARKER
+from zulipterminal.helper import stream_or_channel
 from zulipterminal.ui_tools.buttons import (
     DecodedStream,
     EmojiButton,
@@ -28,6 +30,7 @@ MSGLINKBUTTON = MODULE + ".MessageLinkButton"
 
 
 SERVER_URL = "https://chat.zulip.zulip"
+UNKNOWN_STREAM_ERROR = "The {} seems to be either unknown or unsubscribed"
 
 
 class TestTopButton:
@@ -786,7 +789,7 @@ class TestMessageLinkButton:
                 False,
                 None,
                 None,
-                "The stream seems to be either unknown or unsubscribed",
+                UNKNOWN_STREAM_ERROR,
                 id="invalid_modern_stream_narrow_parsed_link",
             ),
             case(
@@ -808,7 +811,7 @@ class TestMessageLinkButton:
                 None,
                 False,
                 None,
-                "The stream seems to be either unknown or unsubscribed",
+                UNKNOWN_STREAM_ERROR,
                 id="invalid_deprecated_stream_narrow_parsed_link",
             ),
             case(
@@ -895,6 +898,7 @@ class TestMessageLinkButton:
             ),
         ],
     )
+    @pytest.mark.parametrize("server_feature_level", [254, 255])
     def test__validate_narrow_link(
         self,
         stream_dict: Dict[int, Any],
@@ -903,7 +907,11 @@ class TestMessageLinkButton:
         is_valid_stream: Optional[bool],
         topics_in_stream: Optional[List[str]],
         expected_error: str,
+        server_feature_level: int,
     ) -> None:
+        parsed_link = deepcopy(parsed_link)  # Patched in place, shared by levels
+        self.controller.model.server_feature_level = server_feature_level
+        terminology = stream_or_channel(server_feature_level).lower()
         self.controller.model.stream_dict = stream_dict
         self.controller.model.is_user_subscribed_to_stream.return_value = (
             is_user_subscribed_to_stream
@@ -914,7 +922,7 @@ class TestMessageLinkButton:
 
         return_value = mocked_button._validate_narrow_link(parsed_link)
 
-        assert return_value == expected_error
+        assert return_value == expected_error.format(terminology)
 
     @pytest.mark.parametrize(
         [
@@ -946,7 +954,7 @@ class TestMessageLinkButton:
                 None,
                 None,
                 ParsedNarrowLink(stream=DecodedStream(stream_id=462, stream_name=None)),
-                "The stream seems to be either unknown or unsubscribed",
+                UNKNOWN_STREAM_ERROR,
             ),
             (
                 ParsedNarrowLink(
@@ -970,7 +978,7 @@ class TestMessageLinkButton:
                 ParsedNarrowLink(
                     stream=DecodedStream(stream_id=None, stream_name="foo")
                 ),
-                "The stream seems to be either unknown or unsubscribed",
+                UNKNOWN_STREAM_ERROR,
             ),
         ],
         ids=[
@@ -980,6 +988,7 @@ class TestMessageLinkButton:
             "invalid_stream_data_with_stream_name",
         ],
     )
+    @pytest.mark.parametrize("server_feature_level", [254, 255])
     def test__validate_and_patch_stream_data(
         self,
         stream_dict: Dict[int, Any],
@@ -989,7 +998,11 @@ class TestMessageLinkButton:
         stream_id_from_name_return_value: Optional[int],
         expected_parsed_link: ParsedNarrowLink,
         expected_error: str,
+        server_feature_level: int,
     ) -> None:
+        parsed_link = deepcopy(parsed_link)
+        self.controller.model.server_feature_level = server_feature_level
+        terminology = stream_or_channel(server_feature_level).lower()
         self.controller.model.stream_dict = stream_dict
         self.controller.model.stream_id_from_name.return_value = (
             stream_id_from_name_return_value
@@ -1003,7 +1016,7 @@ class TestMessageLinkButton:
         error = mocked_button._validate_and_patch_stream_data(parsed_link)
 
         assert parsed_link == expected_parsed_link
-        assert error == expected_error
+        assert error == expected_error.format(terminology)
 
     @pytest.mark.parametrize(
         "parsed_link, narrow_to_stream_called, narrow_to_topic_called",
