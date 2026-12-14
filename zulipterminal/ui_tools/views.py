@@ -967,6 +967,8 @@ class PopUpView(urwid.Frame):
 
         max_cols, max_rows = controller.maximum_popup_dimensions()
 
+        self.footer_parts: List[str] = []
+
         self.width = min(max_cols, requested_width)
 
         height = self.calculate_popup_height(body, header, footer, self.width)
