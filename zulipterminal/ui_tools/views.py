@@ -958,6 +958,7 @@ class PopUpView(urwid.Frame):
         title: str,
         header: Optional[Any] = None,
         footer: Optional[Any] = None,
+        scrollable: bool = False,
     ) -> None:
         self.controller = controller
         self.command = command
@@ -967,7 +968,7 @@ class PopUpView(urwid.Frame):
 
         max_cols, max_rows = controller.maximum_popup_dimensions()
 
-        self.footer_parts: List[str] = []
+        self.footer_parts: List[str] = ["Scroll [↑/↓]"] if scrollable else []
 
         self.width = min(max_cols, requested_width)
 
@@ -1192,7 +1193,9 @@ class UserInfoView(PopUpView):
         )
         widgets = self.make_table_with_categories(user_view_content, column_widths)
 
-        super().__init__(controller, widgets, command, popup_width, title)
+        super().__init__(
+            controller, widgets, command, popup_width, title, scrollable=True
+        )
 
     @staticmethod
     def _fetch_user_data(
@@ -1286,7 +1289,9 @@ class HelpView(PopUpView):
         )
         widgets = self.make_table_with_categories(help_menu_content, column_widths)
 
-        super().__init__(controller, widgets, "HELP", popup_width, title)
+        super().__init__(
+            controller, widgets, "HELP", popup_width, title, scrollable=True
+        )
 
 
 class MarkdownHelpView(PopUpView):
@@ -1321,7 +1326,15 @@ class MarkdownHelpView(PopUpView):
             [("", rendered_menu_content)], column_widths
         )
 
-        super().__init__(controller, body, "MARKDOWN_HELP", popup_width, title, header)
+        super().__init__(
+            controller,
+            body,
+            "MARKDOWN_HELP",
+            popup_width,
+            title,
+            header,
+            scrollable=True,
+        )
 
 
 PopUpConfirmationViewLocation = Literal["top-left", "center"]
@@ -1577,7 +1590,7 @@ class StreamMembersView(PopUpView):
         user_names = [model.user_name_from_id(id) for id in user_ids]
         sorted_user_names = sorted(user_names)
         sorted_user_names.insert(0, model.user_full_name)
-        title = "Stream Members (up/down scrolls)"
+        title = "Stream Members"
 
         stream_users_content = [("", [(name, "") for name in sorted_user_names])]
         popup_width, column_width = self.calculate_table_widths(
@@ -1585,7 +1598,9 @@ class StreamMembersView(PopUpView):
         )
         widgets = self.make_table_with_categories(stream_users_content, column_width)
 
-        super().__init__(controller, widgets, "STREAM_INFO", popup_width, title)
+        super().__init__(
+            controller, widgets, "STREAM_INFO", popup_width, title, scrollable=True
+        )
 
     def keypress(self, size: urwid_Size, key: str) -> str:
         if is_command_key("EXIT_POPUP", key) or is_command_key("STREAM_MEMBERS", key):
@@ -1721,7 +1736,9 @@ class MsgInfoView(PopUpView):
             widgets = widgets[:slice_index] + topic_link_widgets + widgets[slice_index:]
             popup_width = max(popup_width, topic_link_width)
 
-        super().__init__(controller, widgets, "MSG_INFO", popup_width, title)
+        super().__init__(
+            controller, widgets, "MSG_INFO", popup_width, title, scrollable=True
+        )
 
     @staticmethod
     def create_link_buttons(
@@ -1861,7 +1878,7 @@ class EditHistoryView(PopUpView):
             ]
             widgets.append(urwid.Text(feedback, align="center"))
 
-        super().__init__(controller, widgets, "MSG_INFO", width, title)
+        super().__init__(controller, widgets, "MSG_INFO", width, title, scrollable=True)
 
     def _make_edit_block(self, snapshot: Dict[str, Any], tag: EditHistoryTag) -> Any:
         content = snapshot["content"]
@@ -1966,6 +1983,7 @@ class FullRenderedMsgView(PopUpView):
             title,
             urwid.Pile(msg_box.header),
             urwid.Pile(msg_box.footer),
+            scrollable=True,
         )
 
     def keypress(self, size: urwid_Size, key: str) -> str:
@@ -2018,6 +2036,7 @@ class FullRawMsgView(PopUpView):
             title,
             urwid.Pile(msg_box.header),
             urwid.Pile(msg_box.footer),
+            scrollable=True,
         )
 
     def keypress(self, size: urwid_Size, key: str) -> str:
