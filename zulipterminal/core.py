@@ -237,8 +237,11 @@ class Controller:
         footer_height = 0
         if to_show.footer_parts:
             footer_text = urwid.Text("  ".join(to_show.footer_parts), align="center")
-            footer = urwid.BoxAdapter(urwid.Filler(footer_text), height=1)
-            footer_height = 1
+            footer_map = urwid.AttrMap(urwid.Filler(footer_text), style)
+            footer_box_adapter = urwid.BoxAdapter(footer_map, height=1)
+            footer_bottom = urwid.AttrMap(urwid.Divider("▀"), "popup_border")
+            footer = urwid.Pile([footer_box_adapter, footer_bottom])
+            footer_height = 2
 
         self.loop.widget = urwid.Overlay(
             urwid.AttrMap(
