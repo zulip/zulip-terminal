@@ -970,7 +970,8 @@ class PopUpView(urwid.Frame):
 
         self.footer_parts: List[str] = ["Scroll [↑/↓]"] if scrollable else []
 
-        self.width = min(max_cols, requested_width)
+        min_width = sum(len(part) + 2 for part in self.footer_parts)
+        self.width = min(max_cols, max(requested_width, min_width))
 
         height = self.calculate_popup_height(body, header, footer, self.width)
         self.height = min(max_rows, height)
