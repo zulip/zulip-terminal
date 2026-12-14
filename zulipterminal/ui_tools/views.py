@@ -974,7 +974,7 @@ class PopUpView(urwid.Frame):
             )
             scrollable = content_height > max_rows
 
-        self.footer_parts: List[str] = ["Scroll [↑/↓]"] if scrollable else []
+        self.footer_parts = self.build_footer_parts(command, scrollable)
 
         min_width = sum(len(part) + 2 for part in self.footer_parts)
         self.width = min(max_cols, max(requested_width, min_width))
@@ -1000,6 +1000,22 @@ class PopUpView(urwid.Frame):
         height += footer.rows((popup_width,)) if footer else 0
 
         return height
+
+    @staticmethod
+    def build_footer_parts(
+        command: str,
+        scrollable: bool = False,
+    ) -> List[str]:
+        parts: List[str] = []
+        if scrollable:
+            parts.append("Scroll [↑/↓]")
+
+        exit_keys = display_keys_for_command(command)
+        if command != "EXIT_POPUP":
+            exit_keys += display_keys_for_command("EXIT_POPUP")
+        parts.append(f"Exit [{', '.join(exit_keys)}]")
+
+        return parts
 
     @staticmethod
     def calculate_table_widths(
