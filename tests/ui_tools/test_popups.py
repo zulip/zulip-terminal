@@ -134,6 +134,34 @@ class TestPopUpView:
             self.pop_up_view.body, header=mocker.ANY, footer=mocker.ANY
         )
 
+    @pytest.mark.parametrize(
+        "max_rows, scroll_hint_shown",
+        [
+            (3, False),
+            (2, True),
+        ],
+        ids=["content_fits", "footer_overflows"],
+    )
+    def test_scroll_hint(
+        self, mocker: MockerFixture, max_rows: int, scroll_hint_shown: bool
+    ) -> None:
+        mocker.patch.object(
+            self.controller, "maximum_popup_dimensions", return_value=(64, max_rows)
+        )
+
+        # The body, header and footer each have one row.
+        pop_up_view = PopUpView(
+            self.controller,
+            self.body,
+            self.command,
+            self.width,
+            self.title,
+            self.header,
+            self.footer,
+        )
+
+        assert ("Scroll [↑/↓]" in pop_up_view.footer_parts) == scroll_hint_shown
+
     @pytest.mark.parametrize("key", keys_for_command("EXIT_POPUP"))
     def test_keypress_EXIT_POPUP(
         self,

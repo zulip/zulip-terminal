@@ -958,7 +958,7 @@ class PopUpView(urwid.Frame):
         title: str,
         header: Optional[Any] = None,
         footer: Optional[Any] = None,
-        scrollable: bool = False,
+        scrollable: Optional[bool] = None,
     ) -> None:
         self.controller = controller
         self.command = command
@@ -967,6 +967,12 @@ class PopUpView(urwid.Frame):
         self.body = urwid.ListBox(self.log)
 
         max_cols, max_rows = controller.maximum_popup_dimensions()
+        if scrollable is None:
+            prelim_width = min(max_cols, requested_width)
+            content_height = self.calculate_popup_height(
+                body, header, footer, prelim_width
+            )
+            scrollable = content_height > max_rows
 
         self.footer_parts: List[str] = ["Scroll [↑/↓]"] if scrollable else []
 
@@ -1194,9 +1200,7 @@ class UserInfoView(PopUpView):
         )
         widgets = self.make_table_with_categories(user_view_content, column_widths)
 
-        super().__init__(
-            controller, widgets, command, popup_width, title, scrollable=True
-        )
+        super().__init__(controller, widgets, command, popup_width, title)
 
     @staticmethod
     def _fetch_user_data(
@@ -1290,9 +1294,7 @@ class HelpView(PopUpView):
         )
         widgets = self.make_table_with_categories(help_menu_content, column_widths)
 
-        super().__init__(
-            controller, widgets, "HELP", popup_width, title, scrollable=True
-        )
+        super().__init__(controller, widgets, "HELP", popup_width, title)
 
 
 class MarkdownHelpView(PopUpView):
@@ -1327,15 +1329,7 @@ class MarkdownHelpView(PopUpView):
             [("", rendered_menu_content)], column_widths
         )
 
-        super().__init__(
-            controller,
-            body,
-            "MARKDOWN_HELP",
-            popup_width,
-            title,
-            header,
-            scrollable=True,
-        )
+        super().__init__(controller, body, "MARKDOWN_HELP", popup_width, title, header)
 
 
 PopUpConfirmationViewLocation = Literal["top-left", "center"]
@@ -1599,9 +1593,7 @@ class StreamMembersView(PopUpView):
         )
         widgets = self.make_table_with_categories(stream_users_content, column_width)
 
-        super().__init__(
-            controller, widgets, "STREAM_INFO", popup_width, title, scrollable=True
-        )
+        super().__init__(controller, widgets, "STREAM_INFO", popup_width, title)
 
     def keypress(self, size: urwid_Size, key: str) -> str:
         if is_command_key("EXIT_POPUP", key) or is_command_key("STREAM_MEMBERS", key):
@@ -1737,9 +1729,7 @@ class MsgInfoView(PopUpView):
             widgets = widgets[:slice_index] + topic_link_widgets + widgets[slice_index:]
             popup_width = max(popup_width, topic_link_width)
 
-        super().__init__(
-            controller, widgets, "MSG_INFO", popup_width, title, scrollable=True
-        )
+        super().__init__(controller, widgets, "MSG_INFO", popup_width, title)
 
     @staticmethod
     def create_link_buttons(
@@ -1879,7 +1869,7 @@ class EditHistoryView(PopUpView):
             ]
             widgets.append(urwid.Text(feedback, align="center"))
 
-        super().__init__(controller, widgets, "MSG_INFO", width, title, scrollable=True)
+        super().__init__(controller, widgets, "MSG_INFO", width, title)
 
     def _make_edit_block(self, snapshot: Dict[str, Any], tag: EditHistoryTag) -> Any:
         content = snapshot["content"]
@@ -1984,7 +1974,6 @@ class FullRenderedMsgView(PopUpView):
             title,
             urwid.Pile(msg_box.header),
             urwid.Pile(msg_box.footer),
-            scrollable=True,
         )
 
     def keypress(self, size: urwid_Size, key: str) -> str:
@@ -2037,7 +2026,6 @@ class FullRawMsgView(PopUpView):
             title,
             urwid.Pile(msg_box.header),
             urwid.Pile(msg_box.footer),
-            scrollable=True,
         )
 
     def keypress(self, size: urwid_Size, key: str) -> str:
@@ -2088,6 +2076,7 @@ class EmojiPickerView(PopUpView):
             popup_width,
             title,
             header=search_box,
+            scrollable=False,
         )
         self.set_focus("header")
         self.controller.enter_editor_mode_with(self.emoji_search)
