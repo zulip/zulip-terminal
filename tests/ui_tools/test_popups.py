@@ -1776,15 +1776,28 @@ class TestEmojiPickerView:
 
 
 @pytest.mark.parametrize(
-    "command, scrollable, expected",
+    "command, return_to, scrollable, expected",
     [
-        ("HELP", True, ["Scroll [↑/↓]", "Exit [?, Esc]"]),
-        ("EXIT_POPUP", False, ["Exit [Esc]"]),
+        ("HELP", None, True, ["Scroll [↑/↓]", "Exit [?, Esc]"]),
+        (
+            "MSG_INFO",
+            "FULL_RENDERED_MESSAGE",
+            True,
+            ["Scroll [↑/↓]", "Go back [f, Esc]", "Exit [i]"],
+        ),
+        (
+            "STREAM_INFO",
+            "STREAM_MEMBERS",
+            True,
+            ["Scroll [↑/↓]", "Go back [m, Esc]", "Exit [i]"],
+        ),
+        ("EXIT_POPUP", None, False, ["Exit [Esc]"]),
     ],
 )
 def test_build_footer_parts(
     command: str,
+    return_to: Optional[str],
     scrollable: bool,
     expected: List[str],
 ) -> None:
-    assert PopUpView.build_footer_parts(command, scrollable) == expected
+    assert PopUpView.build_footer_parts(command, return_to, scrollable) == expected

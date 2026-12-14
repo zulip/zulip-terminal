@@ -958,6 +958,7 @@ class PopUpView(urwid.Frame):
         title: str,
         header: Optional[Any] = None,
         footer: Optional[Any] = None,
+        return_to: Optional[str] = None,
         scrollable: Optional[bool] = None,
     ) -> None:
         self.controller = controller
@@ -974,7 +975,7 @@ class PopUpView(urwid.Frame):
             )
             scrollable = content_height > max_rows
 
-        self.footer_parts = self.build_footer_parts(command, scrollable)
+        self.footer_parts = self.build_footer_parts(command, return_to, scrollable)
 
         min_width = sum(len(part) + 2 for part in self.footer_parts)
         self.width = min(max_cols, max(requested_width, min_width))
@@ -1004,16 +1005,25 @@ class PopUpView(urwid.Frame):
     @staticmethod
     def build_footer_parts(
         command: str,
+        return_to: Optional[str] = None,
         scrollable: bool = False,
     ) -> List[str]:
         parts: List[str] = []
         if scrollable:
             parts.append("Scroll [↑/↓]")
 
-        exit_keys = display_keys_for_command(command)
-        if command != "EXIT_POPUP":
-            exit_keys += display_keys_for_command("EXIT_POPUP")
-        parts.append(f"Exit [{', '.join(exit_keys)}]")
+        if return_to:
+            ret_keys = display_keys_for_command(return_to) + display_keys_for_command(
+                "EXIT_POPUP"
+            )
+            parts.append(f"Go back [{', '.join(ret_keys)}]")
+            exit_keys = display_keys_for_command(command)
+            parts.append(f"Exit [{', '.join(exit_keys)}]")
+        else:
+            exit_keys = display_keys_for_command(command)
+            if command != "EXIT_POPUP":
+                exit_keys += display_keys_for_command("EXIT_POPUP")
+            parts.append(f"Exit [{', '.join(exit_keys)}]")
 
         return parts
 
@@ -1609,7 +1619,14 @@ class StreamMembersView(PopUpView):
         )
         widgets = self.make_table_with_categories(stream_users_content, column_width)
 
-        super().__init__(controller, widgets, "STREAM_INFO", popup_width, title)
+        super().__init__(
+            controller,
+            widgets,
+            "STREAM_INFO",
+            popup_width,
+            title,
+            return_to="STREAM_MEMBERS",
+        )
 
     def keypress(self, size: urwid_Size, key: str) -> str:
         if is_command_key("EXIT_POPUP", key) or is_command_key("STREAM_MEMBERS", key):
@@ -1885,7 +1902,14 @@ class EditHistoryView(PopUpView):
             ]
             widgets.append(urwid.Text(feedback, align="center"))
 
-        super().__init__(controller, widgets, "MSG_INFO", width, title)
+        super().__init__(
+            controller,
+            widgets,
+            "MSG_INFO",
+            width,
+            title,
+            return_to="EDIT_HISTORY",
+        )
 
     def _make_edit_block(self, snapshot: Dict[str, Any], tag: EditHistoryTag) -> Any:
         content = snapshot["content"]
@@ -1990,6 +2014,7 @@ class FullRenderedMsgView(PopUpView):
             title,
             urwid.Pile(msg_box.header),
             urwid.Pile(msg_box.footer),
+            return_to="FULL_RENDERED_MESSAGE",
         )
 
     def keypress(self, size: urwid_Size, key: str) -> str:
@@ -2042,6 +2067,7 @@ class FullRawMsgView(PopUpView):
             title,
             urwid.Pile(msg_box.header),
             urwid.Pile(msg_box.footer),
+            return_to="FULL_RAW_MESSAGE",
         )
 
     def keypress(self, size: urwid_Size, key: str) -> str:
