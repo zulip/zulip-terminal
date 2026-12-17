@@ -544,6 +544,7 @@ class MessageLinkButton(urwid.Button):
         # NOTE: The parsed_link format is independent of the Zulip URL
 
         valid_stream_parts = ["stream", "channel"]
+        valid_topic_parts = ["subject", "topic"]
 
         if len_fragments == 3 and fragments[1] in valid_stream_parts:
             stream_data = cls._decode_stream_data(fragments[2])
@@ -552,7 +553,7 @@ class MessageLinkButton(urwid.Button):
         elif (
             len_fragments == 5
             and fragments[1] in valid_stream_parts
-            and (fragments[3] == "topic" or fragments[3] == "subject")
+            and fragments[3] in valid_topic_parts
         ):
             stream_data = cls._decode_stream_data(fragments[2])
             topic_name = hash_util_decode(fragments[4])
@@ -574,7 +575,7 @@ class MessageLinkButton(urwid.Button):
         elif (
             len_fragments == 7
             and fragments[1] in valid_stream_parts
-            and (fragments[3] == "topic" or fragments[3] == "subject")
+            and fragments[3] in valid_topic_parts
             and fragments[5] == "near"
         ):
             stream_data = cls._decode_stream_data(fragments[2])
