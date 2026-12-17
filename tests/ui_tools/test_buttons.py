@@ -654,6 +654,13 @@ class TestMessageLinkButton:
         "link, expected_parsed_link",
         [
             case(
+                "/#narrow/channel/1-Stream-1",
+                ParsedNarrowLink(
+                    narrow="stream", stream=DecodedStream(stream_id=1, stream_name=None)
+                ),
+                id="modern_narrow_link_with_channel",
+            ),
+            case(
                 "/#narrow/stream/1-Stream-1",
                 ParsedNarrowLink(
                     narrow="stream", stream=DecodedStream(stream_id=1, stream_name=None)
@@ -667,6 +674,15 @@ class TestMessageLinkButton:
                     stream=DecodedStream(stream_id=None, stream_name="Stream 1"),
                 ),
                 id="deprecated_stream_narrow_link",
+            ),
+            case(
+                "/#narrow/channel/1-Stream-1/topic/foo.20bar",
+                ParsedNarrowLink(
+                    narrow="stream:topic",
+                    topic_name="foo bar",
+                    stream=DecodedStream(stream_id=1, stream_name=None),
+                ),
+                id="topic_narrow_link_with_channel",
             ),
             case(
                 "/#narrow/stream/1-Stream-1/topic/foo.20bar",
@@ -687,6 +703,15 @@ class TestMessageLinkButton:
                 id="subject_narrow_link",
             ),
             case(
+                "/#narrow/channel/1-Stream-1/near/987",
+                ParsedNarrowLink(
+                    narrow="stream:near",
+                    message_id=987,
+                    stream=DecodedStream(stream_id=1, stream_name=None),
+                ),
+                id="stream_near_narrow_link_with_channel",
+            ),
+            case(
                 "/#narrow/stream/1-Stream-1/near/987",
                 ParsedNarrowLink(
                     narrow="stream:near",
@@ -694,6 +719,16 @@ class TestMessageLinkButton:
                     stream=DecodedStream(stream_id=1, stream_name=None),
                 ),
                 id="stream_near_narrow_link",
+            ),
+            case(
+                "/#narrow/channel/1-Stream-1/topic/foo/near/789",
+                ParsedNarrowLink(
+                    narrow="stream:topic:near",
+                    topic_name="foo",
+                    message_id=789,
+                    stream=DecodedStream(stream_id=1, stream_name=None),
+                ),
+                id="topic_near_narrow_link_with_channel",
             ),
             case(
                 "/#narrow/stream/1-Stream-1/topic/foo/near/789",
