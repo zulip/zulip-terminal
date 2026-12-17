@@ -541,13 +541,17 @@ class MessageLinkButton(urwid.Button):
         len_fragments = len(fragments)
         parsed_link = ParsedNarrowLink()
 
-        if len_fragments == 3 and fragments[1] == "stream":
+        # NOTE: The parsed_link format is independent of the Zulip URL
+
+        valid_stream_parts = ["stream", "channel"]
+
+        if len_fragments == 3 and fragments[1] in valid_stream_parts:
             stream_data = cls._decode_stream_data(fragments[2])
             parsed_link = dict(narrow="stream", stream=stream_data)
 
         elif (
             len_fragments == 5
-            and fragments[1] == "stream"
+            and fragments[1] in valid_stream_parts
             and (fragments[3] == "topic" or fragments[3] == "subject")
         ):
             stream_data = cls._decode_stream_data(fragments[2])
@@ -556,7 +560,11 @@ class MessageLinkButton(urwid.Button):
                 narrow="stream:topic", stream=stream_data, topic_name=topic_name
             )
 
-        elif len_fragments == 5 and fragments[1] == "stream" and fragments[3] == "near":
+        elif (
+            len_fragments == 5
+            and fragments[1] in valid_stream_parts
+            and fragments[3] == "near"
+        ):
             stream_data = cls._decode_stream_data(fragments[2])
             message_id = cls._decode_message_id(fragments[4])
             parsed_link = dict(
@@ -565,7 +573,7 @@ class MessageLinkButton(urwid.Button):
 
         elif (
             len_fragments == 7
-            and fragments[1] == "stream"
+            and fragments[1] in valid_stream_parts
             and (fragments[3] == "topic" or fragments[3] == "subject")
             and fragments[5] == "near"
         ):
