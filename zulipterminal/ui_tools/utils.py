@@ -25,18 +25,16 @@ def create_msg_box_list(
     if messages is not None:
         message_list = [model.index["messages"][id] for id in messages]
     message_list.sort(key=lambda msg: msg["timestamp"])
-    w_list = []
-    focus_msg = None
+    w_list: List[Any] = []
+    focus_msg: Optional[int] = None
     last_msg = last_message
-    muted_msgs = 0  # No of messages that are muted.
     for msg in message_list:
         if is_unsubscribed_message(msg, model):
             continue
         # Remove messages of muted topics / streams.
-        if is_muted(msg, model):
-            muted_msgs += 1
-            if model.narrow == []:  # Don't show in 'All messages'.
-                continue
+        if is_muted(msg, model) and model.narrow == []:
+            # Don't show in 'All messages'.
+            continue
         msg_flag: Optional[str] = "unread"
         flags = msg.get("flags")
         # update_messages sends messages with no flags
@@ -44,9 +42,9 @@ def create_msg_box_list(
         if flags and ("read" in flags):
             msg_flag = None
         elif focus_msg is None:
-            focus_msg = message_list.index(msg) - muted_msgs
+            focus_msg = len(w_list)
         if msg["id"] == focus_msg_id:
-            focus_msg = message_list.index(msg) - muted_msgs
+            focus_msg = len(w_list)
         w_list.append(
             urwid.AttrMap(MessageBox(msg, model, last_msg), msg_flag, "msg_selected")
         )

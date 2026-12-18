@@ -87,6 +87,51 @@ def test_is_muted(
     assert return_value is muted
 
 
+def test_create_msg_box_list_focus_skips_only_hidden_messages(
+    mocker: MockerFixture,
+) -> None:
+    """
+    Focus lands on the first unread message *as rendered*.
+
+    In a stream narrow a muted topic's messages are still shown, so the focus
+    index must count them; only messages that are left out of the list
+    (unsubscribed, or muted in the all-messages narrow) shift it.
+    """
+    model = mocker.Mock()
+    model.narrow = [["stream", "foo"]]
+    model.index = {
+        "all_msg_ids": {1, 2},
+        "messages": {
+            1: {
+                "id": 1,
+                "stream_id": 1,
+                "subject": "muted",
+                "type": "stream",
+                "flags": ["read"],
+                "timestamp": 10,
+            },
+            2: {
+                "id": 2,
+                "stream_id": 1,
+                "subject": "loud",
+                "type": "stream",
+                "flags": [],
+                "timestamp": 20,
+            },
+        },
+        "pointer": {},
+    }
+    mocker.patch(MODULE + ".MessageBox")
+    mocker.patch(MODULE + ".urwid.AttrMap", return_value="MSG")
+    mocker.patch(MODULE + ".is_muted", side_effect=lambda msg, model: msg["id"] == 1)
+    mocker.patch(MODULE + ".is_unsubscribed_message", return_value=False)
+
+    create_msg_box_list(model, [1, 2])
+
+    # Both messages are rendered, so the unread one is at index 1.
+    model.set_focus_in_current_narrow.assert_called_once_with(1)
+
+
 @pytest.mark.parametrize(
     "narrow, messages, focus_msg_id, muted, unsubscribed, len_w_list",
     [
