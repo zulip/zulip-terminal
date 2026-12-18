@@ -109,7 +109,7 @@ setup(
     install_requires=[
         "urwid~=2.1.2",
         "zulip>=0.8.2,<0.9.0",  # Next release, 0.9.0, requires Python 3.9
-        "urwid_readline>=0.15.1",
+        "urwid_readline<0.16",  # Beyond this requires 3.11, possibly urwid bump
         "beautifulsoup4>=4.13.4",
         "lxml>=5.3.0; implementation_name != 'pypy' or python_version >= '3.9'",
         # lxml 6 has no PyPy 3.8 wheels, and 6.2.0 cannot be built on Python 3.8
