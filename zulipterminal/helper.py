@@ -854,3 +854,7 @@ def open_media(controller: Any, tool: str, media_path: str) -> None:
 
     if error:
         controller.report_error(error)
+
+
+def stream_or_channel(server_feature_level: int) -> str:
+    return "Channel" if server_feature_level >= 255 else "Stream"

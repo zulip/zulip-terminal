@@ -7,7 +7,7 @@ from urwid import Divider
 
 from zulipterminal.config.keys import keys_for_command, primary_key_for_command
 from zulipterminal.config.symbols import STATUS_ACTIVE
-from zulipterminal.helper import powerset
+from zulipterminal.helper import powerset, stream_or_channel
 from zulipterminal.ui_tools.views import (
     SIDE_PANELS_MOUSE_SCROLL_LINES,
     LeftColumnView,
@@ -1126,6 +1126,7 @@ class TestLeftColumnView:
     def mock_external_classes(self, mocker):
         self.view = mocker.Mock()
         self.view.model = mocker.Mock()
+        self.view.model.server_feature_level = 40
         self.view.model.unread_counts = {  # Minimal, though an UnreadCounts
             "all_msg": 2,
             "all_pms": 0,
@@ -1220,6 +1221,19 @@ class TestLeftColumnView:
                 for topic, count in zip(topic_list, unread_count_list)
             ]
         )
+
+    @pytest.mark.parametrize("server_feature_level", [254, 255])
+    def test_streams_view__title(self, mocker, server_feature_level):
+        self.view.model.server_feature_level = server_feature_level
+        terminology = stream_or_channel(server_feature_level)
+        self.view.pinned_streams = []
+        self.view.unpinned_streams = []
+        mocker.patch(VIEWS + ".StreamsView")
+        line_box = mocker.patch(VIEWS + ".urwid.LineBox")
+
+        LeftColumnView(self.view)
+
+        assert line_box.call_args[1]["title"] == f"{terminology}s"
 
 
 class TestTabView:
