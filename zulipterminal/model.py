@@ -638,6 +638,25 @@ class Model:
 
         return response["result"] == "success"
 
+    def get_message_by_id(self, message_id: int) -> Optional[Message]:
+        if self.server_feature_level >= 120:
+            response = self.client.call_endpoint(
+                f"/messages/{message_id}", method="GET"
+            )
+            if response["result"] == "success":
+                return response["message"]
+            return None
+
+        # Before Zulip 5.0, the single-message endpoint returned only raw content.
+        response = self.client.get_messages(
+            {"anchor": message_id, "num_before": 0, "num_after": 0}
+        )
+        if response["result"] == "success":
+            for message in response["messages"]:
+                if message["id"] == message_id:
+                    return message
+        return None
+
     def get_latest_message_in_topic(
         self, stream_id: int, topic_name: str
     ) -> Optional[Message]:
