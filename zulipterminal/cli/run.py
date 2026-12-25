@@ -279,12 +279,16 @@ def get_api_key(realm_url: str) -> Optional[Tuple[str, str, str]]:
     login_id = styled_input(login_id_label)
     password = getpass(in_color("blue", "Password: "))
 
+    headers = {
+        "User-Agent": f"ZulipTerminal/{ZT_VERSION} ({detected_platform()})",
+    }
     response = requests.post(
         url=f"{preferred_realm_url}/api/v1/fetch_api_key",
         data={
             "username": login_id,
             "password": password,
         },
+        headers=headers,
     )
     if response.status_code == requests.codes.OK:
         return preferred_realm_url, login_id, str(response.json()["api_key"])
