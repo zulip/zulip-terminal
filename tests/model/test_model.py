@@ -1242,6 +1242,34 @@ class TestModel:
         assert result == return_value
         self.display_error_if_present.assert_called_once_with(response, self.controller)
 
+    @pytest.mark.parametrize("feature_level", [0, 120], ids=["legacy", "modern"])
+    @pytest.mark.parametrize("available", [True, False])
+    def test_get_message_by_id(self, model, feature_level, available):
+        model.server_feature_level = feature_level
+        message = {"id": 42, "type": "stream", "stream_id": 2, "subject": "New topic"}
+        if feature_level >= 120:
+            self.client.call_endpoint.return_value = (
+                {"result": "success", "message": message}
+                if available
+                else {"result": "error"}
+            )
+        else:
+            self.client.get_messages.return_value = {
+                "result": "success",
+                "messages": [message] if available else [{"id": 41}],
+            }
+
+        assert model.get_message_by_id(42) == (message if available else None)
+
+        if feature_level >= 120:
+            self.client.call_endpoint.assert_called_once_with(
+                "/messages/42", method="GET"
+            )
+        else:
+            self.client.get_messages.assert_called_once_with(
+                {"anchor": 42, "num_before": 0, "num_after": 0}
+            )
+
     @pytest.mark.parametrize(
         "user_role, user_type",
         [

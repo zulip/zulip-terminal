@@ -945,6 +945,8 @@ class TestMessageLinkButton:
         )
         self.controller.model.is_valid_stream.return_value = is_valid_stream
         self.controller.model.topics_in_stream.return_value = topics_in_stream
+        self.controller.model.server_feature_level = 119
+        self.controller.model.get_message_by_id.return_value = None
         mocked_button = self.message_link_button()
 
         return_value = mocked_button._validate_narrow_link(parsed_link)
@@ -1101,6 +1103,56 @@ class TestMessageLinkButton:
             mocked_button.controller.narrow_to_stream.called == narrow_to_stream_called
         )
         assert mocked_button.controller.narrow_to_topic.called == narrow_to_topic_called
+
+    @pytest.mark.parametrize(
+        "stream_id, topic_name",
+        [(1, "Old topic"), (1, "New topic"), (2, "New topic")],
+        ids=["unchanged", "moved_to_topic", "moved_to_channel"],
+    )
+    def test_message_permalink_follows_current_location(
+        self, stream_id: int, topic_name: str
+    ) -> None:
+        model = self.controller.model
+        model.server_url = SERVER_URL
+        model.server_feature_level = 120
+        model.stream_dict = {1: {"name": "Stream 1"}, 2: {"name": "Stream 2"}}
+        model.is_user_subscribed_to_stream.side_effect = model.stream_dict.__contains__
+        model.topics_in_stream.return_value = ["Old topic"] if stream_id == 1 else []
+        model.get_message_by_id.return_value = Message(
+            id=123, type="stream", stream_id=stream_id, subject=topic_name
+        )
+        button = self.message_link_button(
+            link=SERVER_URL + "/#narrow/channel/1-Stream-1/topic/Old.20topic/near/123"
+        )
+
+        button.handle_link()
+
+        self.controller.narrow_to_topic.assert_called_once_with(
+            stream_name=model.stream_dict[stream_id]["name"],
+            topic_name=topic_name,
+            contextual_message_id=123,
+        )
+        self.controller.report_error.assert_not_called()
+
+    def test_message_permalink_to_unavailable_message(self) -> None:
+        model = self.controller.model
+        model.server_url = SERVER_URL
+        model.server_feature_level = 120
+        model.stream_dict = {1: {"name": "Stream 1"}}
+        model.is_user_subscribed_to_stream.return_value = True
+        model.topics_in_stream.return_value = ["Old topic"]
+        model.get_message_by_id.return_value = None
+        button = self.message_link_button(
+            link=SERVER_URL + "/#narrow/channel/1-Stream-1/topic/Old.20topic/near/123"
+        )
+
+        button.handle_link()
+
+        self.controller.report_error.assert_called_once_with(
+            [" The linked message is unavailable"]
+        )
+        self.controller.narrow_to_topic.assert_not_called()
+        self.controller.exit_popup.assert_not_called()
 
     @pytest.mark.parametrize(
         "error, report_error_called, _switch_narrow_to_called, exit_popup_called",

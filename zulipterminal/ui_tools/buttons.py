@@ -628,6 +628,24 @@ class MessageLinkButton(urwid.Button):
         if not parsed_link:
             return "The narrow link seems to be either broken or unsupported"
 
+        narrow = parsed_link["narrow"]
+        message_id = parsed_link.get("message_id")
+        if "near" in narrow and (message_id is None or message_id <= 0):
+            return "Invalid message ID"
+
+        # A message permalink may name a channel or topic the message has left.
+        if narrow == "stream:topic:near" and message_id is not None:
+            message = self.model.get_message_by_id(message_id)
+            if message is not None and message["type"] == "stream":
+                parsed_link["stream"] = DecodedStream(
+                    stream_id=message["stream_id"], stream_name=None
+                )
+                parsed_link["topic_name"] = message["subject"]
+                return self._validate_and_patch_stream_data(parsed_link)
+            if message is not None or self.model.server_feature_level >= 120:
+                return "The linked message is unavailable"
+            # Older servers can omit shared channel history from an unfiltered lookup.
+
         # Validate stream data.
         if "stream" in parsed_link:
             error = self._validate_and_patch_stream_data(parsed_link)
@@ -641,13 +659,6 @@ class MessageLinkButton(urwid.Button):
 
             if topic_name not in self.model.topics_in_stream(stream_id):
                 return "Invalid topic name"
-
-        # Validate message ID for near.
-        if "near" in parsed_link["narrow"]:
-            message_id = parsed_link.get("message_id")
-
-            if message_id is None:
-                return "Invalid message ID"
 
         return ""
 
