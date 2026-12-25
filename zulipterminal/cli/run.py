@@ -251,7 +251,13 @@ class NotAZulipOrganizationError(Exception):
 
 
 def get_server_settings(realm_url: str) -> ServerSettings:
-    response = requests.get(url=f"{realm_url}/api/v1/server_settings")
+    headers = {
+        "User-Agent": f"ZulipTerminal/{ZT_VERSION} ({detected_platform()})",
+    }
+    response = requests.get(
+        url=f"{realm_url}/api/v1/server_settings",
+        headers=headers,
+    )
     if response.status_code != requests.codes.OK:
         raise NotAZulipOrganizationError(realm_url)
     return response.json()
