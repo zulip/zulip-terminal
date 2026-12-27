@@ -37,11 +37,11 @@ def detected_python_short() -> str:
 
 # PLATFORM DETECTION
 SupportedPlatforms = Literal["Linux", "MacOS", "WSL"]
-AllPlatforms = Literal[SupportedPlatforms, "unsupported"]
+# AllPlatforms = Literal[SupportedPlatforms, "unsupported"]
 
 raw_platform = platform.system()
 
-PLATFORM: AllPlatforms
+PLATFORM: str
 
 if raw_platform == "Linux":
     PLATFORM = "WSL" if "microsoft" in platform.release().lower() else "Linux"
@@ -55,7 +55,7 @@ else:
 MOUSE_SELECTION_KEY = "Fn + Alt" if PLATFORM == "MacOS" else "Shift"
 
 
-def detected_platform() -> AllPlatforms:
+def detected_platform() -> str:
     return PLATFORM
 
 
