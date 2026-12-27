@@ -242,12 +242,18 @@ jobs:
           - {PYTHON: 'pypy-3.12', OS: ubuntu-latest, NAME: "PyPy 3.12 (ubuntu)", EXPECT: "Linux"}
           - {PYTHON: '3.11', OS: macos-latest, NAME: "CPython 3.11 (macos)", EXPECT: "MacOS"}
           - {PYTHON: "3.13", OS: macos-latest, NAME: "CPython 3.13 (macos)", EXPECT: "MacOS"}
+          - {PYTHON: "3.13", OS: windows-latest, NAME: "CPython 3.13 (WSL: Debian)", EXPECT: "WSL"}
     env:
       EXPECT: ${{ matrix.env.EXPECT }}
       PYTHON: ${{ matrix.env.PYTHON }}
     runs-on: ${{ matrix.env.OS }}
     name: Install & test - ${{ matrix.env.NAME}}
     steps:
+      - name: Setup WSL if necessary
+        uses: Vampire/setup-wsl@v7
+        with:
+          distribution: Debian-13
+        if: startsWith(matrix.env.EXPECT, 'WSL')
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # 7.0.1
         with:
           persist-credentials: false
