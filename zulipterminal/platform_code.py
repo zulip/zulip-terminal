@@ -43,12 +43,17 @@ raw_platform = platform.system()
 
 PLATFORM: str
 
+_is_wsl2: bool = platform.uname().release.endswith("microsoft-standard-WSL2")
+
 if raw_platform == "Linux":
-    PLATFORM = "WSL" if "microsoft" in platform.release().lower() else "Linux"
+    PLATFORM = "WSL" if _is_wsl2 else "Linux"
 elif raw_platform == "Darwin":
     PLATFORM = "MacOS"
 else:
-    PLATFORM = "unsupported"
+    PLATFORM = (
+        f"unsupported ({raw_platform}: {platform.release().lower()}:"
+        f"{platform.uname().release})"
+    )
 
 
 # PLATFORM DEPENDENT HELPERS
