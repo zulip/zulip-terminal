@@ -283,19 +283,27 @@ jobs:
           persist-credentials: false
 
       - name: Output Python version
+        shell: wsl-bash {0}
         run: python --version
       - name: Upgrade pip
+        shell: wsl-bash {0}
         run: python -m pip install --upgrade pip
       - name: Ensure libxml-related libraries are installed (some pypy versions don't have wheels)
+        shell: wsl-bash {0}
         if: startsWith(matrix.env.PYTHON, 'pypy-')
         run: sudo apt install libxml2-dev libxslt1-dev
       - name: Ensure regular package installs from checkout
+        shell: wsl-bash {0}
         run: pip install .
       - name: Check we detect the python environment correctly
+        shell: wsl-bash {0}
         run: python -c "from zulipterminal.platform_code import detected_python_short; import os; e, d = os.environ['PYTHON'], detected_python_short(); assert d == e, f'{d} != {e}'"
       - name: Check we detect the platform correctly
+        shell: wsl-bash {0}
         run: python -c "from zulipterminal.platform_code import detected_platform; import os; e, d = os.environ['EXPECT'], detected_platform(); assert d == e, f'{d} != {e}'"
       - name: Install test dependencies
+        shell: wsl-bash {0}
         run: pip install .[testing]
       - name: Run tests with pytest
+        shell: wsl-bash {0}
         run: pytest --cov-report=
