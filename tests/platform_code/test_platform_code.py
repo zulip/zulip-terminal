@@ -2,7 +2,6 @@ import pytest
 from pytest_mock import MockerFixture
 
 from zulipterminal.platform_code import (
-    AllPlatforms,
     SupportedPlatforms,
     normalized_file_path,
     notify,
@@ -28,7 +27,7 @@ MODULE = "zulipterminal.platform_code"
     ],
 )
 def test_notify(
-    mocker: MockerFixture, platform: AllPlatforms, is_notification_sent: bool
+    mocker: MockerFixture, platform: str, is_notification_sent: bool
 ) -> None:
     title = "Author"
     text = "Hello!"
