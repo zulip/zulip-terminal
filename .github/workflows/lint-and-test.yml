@@ -253,16 +253,24 @@ jobs:
         uses: Vampire/setup-wsl@v7
         with:
           distribution: Debian-13
+          additional-packages:
+            mise
         if: startsWith(matrix.env.EXPECT, 'WSL')
+      - name: Setup python (WSL)
+        run: wsl-bash mise use python@3.13
+        if: startsWith(matrix.env.EXPECT, 'WSL')
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # 7.0.1
         with:
           persist-credentials: false
+
       - name: Install Python version ${{ matrix.env.PYTHON }}
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # 7.1.0
         with:
           python-version: ${{ matrix.env.PYTHON }}
           cache: 'pip'
           cache-dependency-path: 'setup.py'
+
       - name: Output Python version
         run: python --version
       - name: Upgrade pip
