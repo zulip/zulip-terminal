@@ -261,15 +261,18 @@ jobs:
         shell: wsl-bash {0}
         run: |
           sudo extrepo enable mise
-          sudo apt install -y mise
         if: startsWith(matrix.env.EXPECT, 'WSL')
 
       - name: Setup python (WSL)
         shell: wsl-bash {0}
         run: |
+          sudo apt install -y mise
+        if: startsWith(matrix.env.EXPECT, 'WSL')
+      - name: Setup python (WSL)
+        shell: wsl-bash {0}
+        run: |
           mise use python@3.13
         if: startsWith(matrix.env.EXPECT, 'WSL')
-
       - name: Install Python version ${{ matrix.env.PYTHON }}
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # 7.1.0
         with:
