@@ -253,11 +253,15 @@ jobs:
         uses: Vampire/setup-wsl@v7
         with:
           distribution: Debian-13
-          additional-packages:
-            mise
+#          additional-packages:
+#            mise
         if: startsWith(matrix.env.EXPECT, 'WSL')
       - name: Setup python (WSL)
-        run: wsl-bash mise use python@3.13
+        run: |
+          wsl-bash sudo apt install -y extrepo
+          wsl-bash sudo extrepo enable mise
+          wsl-bash sudo apt update
+          wsl-bash apt install -y mise
         if: startsWith(matrix.env.EXPECT, 'WSL')
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # 7.0.1
