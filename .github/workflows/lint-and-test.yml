@@ -257,6 +257,10 @@ jobs:
             extrepo
         if: startsWith(matrix.env.EXPECT, 'WSL')
 
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # 7.0.1
+        with:
+          persist-credentials: false
+
       - name: Setup python (WSL)
         shell: wsl-bash {0}
         run: |
@@ -269,7 +273,11 @@ jobs:
         shell: wsl-bash {0}
         run: |
           mise use python@3.13
-          mise shell-alias set python='python3'
+          echo "$HOME/.local/share/mise/bin" >> $GITHUB_PATH
+          echo "$HOME/.local/share/mise/shims" >> $GITHUB_PATH
+#          mise shell-alias set python='python3'
+#          python3 --version
+#          python --version
         if: startsWith(matrix.env.EXPECT, 'WSL')
 
       - name: Install Python version ${{ matrix.env.PYTHON }}
@@ -279,10 +287,6 @@ jobs:
           cache: 'pip'
           cache-dependency-path: 'setup.py'
         if: ${{ !startsWith(matrix.env.EXPECT, 'WSL') }}
-
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # 7.0.1
-        with:
-          persist-credentials: false
 
       - name: Output Python version
         shell: wsl-bash {0}
