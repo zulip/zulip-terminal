@@ -253,24 +253,17 @@ jobs:
         uses: Vampire/setup-wsl@v7
         with:
           distribution: Debian-13
-#          update: 'true'
           additional-packages:
             extrepo
-#          additional-packages:
-#            mise
         if: startsWith(matrix.env.EXPECT, 'WSL')
+
       - name: Setup python (WSL)
         shell: wsl-bash {0}
         run: |
-          sudo apt install -y extrepo
           sudo extrepo enable mise
-          sudo apt update
           sudo apt install -y mise
+          mise use python@3.13
         if: startsWith(matrix.env.EXPECT, 'WSL')
-
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # 7.0.1
-        with:
-          persist-credentials: false
 
       - name: Install Python version ${{ matrix.env.PYTHON }}
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # 7.1.0
@@ -278,6 +271,11 @@ jobs:
           python-version: ${{ matrix.env.PYTHON }}
           cache: 'pip'
           cache-dependency-path: 'setup.py'
+        if: ${{ !startsWith(matrix.env.EXPECT, 'WSL') }}
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # 7.0.1
+        with:
+          persist-credentials: false
 
       - name: Output Python version
         run: python --version
