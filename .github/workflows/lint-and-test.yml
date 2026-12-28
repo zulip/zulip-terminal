@@ -269,7 +269,9 @@ jobs:
         shell: wsl-bash {0}
         run: |
           mise use python@3.13
+          mise shell-alias set python='python3'
         if: startsWith(matrix.env.EXPECT, 'WSL')
+
       - name: Install Python version ${{ matrix.env.PYTHON }}
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # 7.1.0
         with:
