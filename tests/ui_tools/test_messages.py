@@ -338,6 +338,35 @@ class TestMessageBox:
                 ],
                 id="link_differentscheme",
             ),
+            case(
+                '<a href="http://foo.com">   </a>',
+                [("msg_link", "http://foo.com"), " ", ("msg_link_index", "[1]")],
+                id="link_whitespacetext",
+            ),
+            case(
+                '<a href="https://example.com/photo.jpg">'
+                '<img src="/external_content/abc/def"/></a>',
+                [("msg_link", "photo.jpg"), " ", ("msg_link_index", "[1]")],
+                id="link_external_content_img",
+            ),
+            case(
+                '<a href="https://example.com/page">'
+                '<img alt="Alt text" src="/external_content/abc/def"/></a>',
+                [("msg_link", "Alt text"), " ", ("msg_link_index", "[1]")],
+                id="link_img_with_alt",
+            ),
+            case(
+                '<a href="/user_uploads/2/ab/photo.png">'
+                '<img class="image-loading-placeholder"'
+                ' src="/static/images/loading/loader-black.svg"/></a>',
+                [("msg_link", "photo.png"), " ", ("msg_link_index", "[1]")],
+                id="link_upload_loading_img",
+            ),
+            case(
+                "<a>anchor without href</a>",
+                ["", "anchor without href"],
+                id="link_without_href",
+            ),
             case("<li>Something", ["\n", "  \N{BULLET} ", "", "Something"], id="li"),
             case("<li></li>", ["\n", "  \N{BULLET} ", ""], id="empty_li"),
             case(
@@ -641,12 +670,32 @@ class TestMessageBox:
             ),
             # FIXME Strikethrough
             case("<del>text</del>", ["", "text"], id="strikethrough_del"),
-            # FIXME inline image?
             case(
                 '<div class="message_inline_image">'
                 '<a href="x"><img src="x"></a></div>',
-                [],
+                ["", ("msg_link", "x"), " ", ("msg_link_index", "[1]")],
                 id="inline_image",
+            ),
+            case(
+                '<div class="message_inline_image">'
+                '<a href="https://www.camera-rumors.com/wp-content/uploads/'
+                '2018/02/sony-a7iii-sample-image-11.jpg">'
+                '<img src="/external_content/5a/6874"/></a></div>',
+                [
+                    "",
+                    ("msg_link", "sony-a7iii-sample-image-11.jpg"),
+                    " ",
+                    ("msg_link_index", "[1]"),
+                ],
+                id="inline_image_external_content",
+            ),
+            case(
+                '<p><a href="https://example.com/pic.jpg">pic</a></p>'
+                '<div class="message_inline_image">'
+                '<a href="https://example.com/pic.jpg" title="pic">'
+                '<img src="/external_content/5a/6874"/></a></div>',
+                ["", ("msg_link", "pic"), " ", ("msg_link_index", "[1]")],
+                id="inline_image_duplicate_suppressed",
             ),
             # FIXME inline ref?
             case('<div class="message_inline_ref">blah</div>', [], id="inline_ref"),

@@ -7,7 +7,7 @@ from collections import defaultdict
 from datetime import date, datetime
 from time import time
 from typing import Any, Dict, List, NamedTuple, Optional, Tuple, Union
-from urllib.parse import urljoin, urlparse
+from urllib.parse import ParseResult, urljoin, urlparse
 
 import dateutil.parser
 import urwid
@@ -371,6 +371,17 @@ class MessageBox(urwid.Pile):
         else:
             return text_widget, footlinks_width
 
+    @staticmethod
+    def _normalize_link(href: str, server_url: str) -> Tuple[str, ParseResult]:
+        # Use rstrip to avoid anomalies and edge cases like
+        # https://google.com vs https://google.com/.
+        link = href.rstrip("/")
+        parsed_link = urlparse(link)
+        if not parsed_link.scheme:  # => relative link
+            # Prepend org url to convert it to an absolute link
+            link = urljoin(server_url, link)
+        return link, parsed_link
+
     @classmethod
     def soup2markup(
         cls, soup: Any, metadata: Dict[str, Any], **state: Any
@@ -391,7 +402,6 @@ class MessageBox(urwid.Pile):
             "message_embed": "EMBEDDED CONTENT",
             "inline-preview-twitter": "TWITTER PREVIEW",
             "message_inline_ref": "",  # Duplicate of other content
-            "message_inline_image": "",  # Duplicate of other content
         }
         unrendered_template = "[{} NOT RENDERED]"
         for element in soup:
@@ -409,6 +419,18 @@ class MessageBox(urwid.Pile):
                     metadata["bq_len"] -= 1
                     continue
                 markup.append(element)
+            elif tag == "div" and "message_inline_image" in tag_classes:
+                # Zulip removes the enclosing <p>/<a> for bare URLs and
+                # empty-label links, leaving only div.message_inline_image.
+                # Only skip this div if all its target links are already shown.
+                inline_anchors = element.find_all("a", href=True)
+                has_unseen_link = any(
+                    cls._normalize_link(anchor["href"], metadata["server_url"])[0]
+                    not in metadata["message_links"]
+                    for anchor in inline_anchors
+                )
+                if has_unseen_link:
+                    markup.extend(cls.soup2markup(element, metadata)[0])
             elif tag == "div" and (set(tag_classes) & set(unrendered_div_classes)):
                 # UNRENDERED DIV CLASSES
                 # NOTE: Though `matches` is generalized for multiple
@@ -452,18 +474,32 @@ class MessageBox(urwid.Pile):
                 markup.append(("msg_mention", tag_text))
             elif tag == "a":
                 # LINKS
-                # Use rstrip to avoid anomalies and edge cases like
-                # https://google.com vs https://google.com/.
-                link = tag_attrs["href"].rstrip("/")
-                text = element.img["src"] if element.img else tag_text
+                href = tag_attrs.get("href")
+                if href is None:
+                    markup.extend(cls.soup2markup(element, metadata)[0])
+                    continue
+
+                link, parsed_link = cls._normalize_link(href, metadata["server_url"])
+                text = tag_text
+                if not text.strip() and element.img:
+                    img_alt = element.img.attrs.get("alt", "")
+                    link_title = tag_attrs.get("title", "")
+                    img_src = element.img.attrs.get("src", "")
+                    if img_alt.strip():
+                        text = img_alt
+                    elif link_title.strip():
+                        text = link_title
+                    elif not img_src.startswith(
+                        (
+                            "/external_content/",
+                            "/static/images/loading/",
+                            "/user_uploads/thumbnail/",
+                        )
+                    ):
+                        text = img_src
                 text = text.rstrip("/")
 
-                parsed_link = urlparse(link)
-                if not parsed_link.scheme:  # => relative link
-                    # Prepend org url to convert it to an absolute link
-                    link = urljoin(metadata["server_url"], link)
-
-                text = text if text else link
+                text = text if text.strip() else link
 
                 show_footlink = True
                 # Only use the last segment if the text is redundant.
