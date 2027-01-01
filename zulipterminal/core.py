@@ -8,12 +8,14 @@ import signal
 import sys
 import time
 import webbrowser
+from contextlib import suppress
 from functools import partial
 from platform import platform
 from types import TracebackType
 from typing import Any, Dict, List, Optional, Tuple, Type, Union
 
 import pyperclip
+import requests
 import urwid
 import zulip
 from typing_extensions import Literal
@@ -685,7 +687,8 @@ class Controller:
 
     def deregister_client(self) -> None:
         queue_id = self.model.queue_id
-        self.client.deregister(queue_id, 1.0)
+        with suppress(requests.exceptions.RequestException, zulip.ZulipError):
+            self.client.deregister(queue_id, 1.0)
         sys.exit(0)
 
     def no_prompt_exit_handler(self, signum: int, frame: Any) -> None:
