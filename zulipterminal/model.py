@@ -25,6 +25,7 @@ from typing import (
 )
 from urllib.parse import urlparse
 
+import requests
 import zulip
 from bs4 import BeautifulSoup
 from typing_extensions import TypedDict
@@ -423,13 +424,27 @@ class Model:
             )
         )
 
+    @staticmethod
+    def _safe_client_call(
+        api_call: Callable[..., Dict[str, Any]], *args: Any, **kwargs: Any
+    ) -> Dict[str, Any]:
+        """
+        Invoke a zulip.Client API method, converting transient network and
+        Zulip client exceptions into a standard error response dictionary.
+        """
+        try:
+            return api_call(*args, **kwargs)
+        except (requests.exceptions.RequestException, zulip.ZulipError) as exc:
+            return {"result": "error", "msg": str(exc) or type(exc).__name__}
+
     def _notify_server_of_presence(self) -> Dict[str, Any]:
-        response = self.client.update_presence(
+        response = self._safe_client_call(
+            self.client.update_presence,
             request={
                 # TODO: Determine `status` from terminal tab focus.
                 "status": "active" if self.new_user_input else "idle",
                 "new_user_input": self.new_user_input,
-            }
+            },
         )
         self.new_user_input = False
         return response
@@ -474,9 +489,13 @@ class Model:
             message, emoji_code=emoji_code
         )
         if has_user_reacted:
-            response = self.client.remove_reaction(reaction_to_toggle_spec)
+            response = self._safe_client_call(
+                self.client.remove_reaction, reaction_to_toggle_spec
+            )
         else:
-            response = self.client.add_reaction(reaction_to_toggle_spec)
+            response = self._safe_client_call(
+                self.client.add_reaction, reaction_to_toggle_spec
+            )
         display_error_if_present(response, self.controller)
 
     def has_user_reacted_to_message(self, message: Message, *, emoji_code: str) -> bool:
@@ -516,15 +535,16 @@ class Model:
             request = MessagesFlagChange(messages=messages, flag="starred", op="remove")
         else:
             request = MessagesFlagChange(messages=messages, flag="starred", op="add")
-        response = self.client.update_message_flags(request)
+        response = self._safe_client_call(self.client.update_message_flags, request)
         display_error_if_present(response, self.controller)
 
     @asynch
     def mark_message_ids_as_read(self, id_list: List[int]) -> None:
         if not id_list:
             return
-        response = self.client.update_message_flags(
-            MessagesFlagChange(messages=id_list, flag="read", op="add")
+        response = self._safe_client_call(
+            self.client.update_message_flags,
+            MessagesFlagChange(messages=id_list, flag="read", op="add"),
         )
         display_error_if_present(response, self.controller)
 
@@ -536,7 +556,7 @@ class Model:
             return
         if recipient_user_ids:
             request: DirectTypingNotification = {"to": recipient_user_ids, "op": status}
-            response = self.client.set_typing_status(request)
+            response = self._safe_client_call(self.client.set_typing_status, request)
             display_error_if_present(response, self.controller)
         else:
             raise RuntimeError("Empty recipient list.")
@@ -549,7 +569,7 @@ class Model:
                 content=content,
                 read_by_sender=True,
             )
-            response = self.client.send_message(composition)
+            response = self._safe_client_call(self.client.send_message, composition)
             display_error_if_present(response, self.controller)
             message_was_sent = response["result"] == "success"
             if message_was_sent:
@@ -566,7 +586,7 @@ class Model:
             content=content,
             read_by_sender=True,
         )
-        response = self.client.send_message(composition)
+        response = self._safe_client_call(self.client.send_message, composition)
         display_error_if_present(response, self.controller)
         message_was_sent = response["result"] == "success"
         if message_was_sent:
@@ -578,7 +598,7 @@ class Model:
             "message_id": msg_id,
             "content": content,
         }
-        response = self.client.update_message(request)
+        response = self._safe_client_call(self.client.update_message, request)
         display_error_if_present(response, self.controller)
         return response["result"] == "success"
 
@@ -603,7 +623,7 @@ class Model:
             request["send_notification_to_old_thread"] = notify_old
             request["send_notification_to_new_thread"] = notify_new
 
-        response = self.client.update_message(request)
+        response = self._safe_client_call(self.client.update_message, request)
         display_error_if_present(response, self.controller)
         if response["result"] == "success":
             message = self.index["messages"][message_id]
@@ -653,9 +673,9 @@ class Model:
                 {"operator": "topic", "operand": topic_name},
             ],
         }
-        response = self.client.get_messages(request)
+        response = self._safe_client_call(self.client.get_messages, request)
         display_error_if_present(response, self.controller)
-        if response["messages"] != [] and len(response["messages"]) == 1:
+        if response["result"] == "success" and len(response.get("messages", [])) == 1:
             return response["messages"][0]
         else:
             return None
@@ -763,7 +783,9 @@ class Model:
             "client_gravatar": True,
             "narrow": json.dumps(self.narrow),
         }
-        response = self.client.get_messages(message_filters=request)
+        response = self._safe_client_call(
+            self.client.get_messages, message_filters=request
+        )
         if response["result"] == "success":
             response["messages"] = [
                 self.modernize_message_response(msg) for msg in response["messages"]
@@ -869,7 +891,7 @@ class Model:
         """
         Fetches message edit history for a message using its ID.
         """
-        response = self.client.get_message_history(message_id)
+        response = self._safe_client_call(self.client.get_message_history, message_id)
         if response["result"] == "success":
             return response["message_history"]
         display_error_if_present(response, self.controller)
@@ -879,7 +901,7 @@ class Model:
         """
         Fetches raw message content of a message using its ID.
         """
-        response = self.client.get_raw_message(message_id)
+        response = self._safe_client_call(self.client.get_raw_message, message_id)
         if response["result"] == "success":
             return response["raw_content"]
         display_error_if_present(response, self.controller)
@@ -893,7 +915,7 @@ class Model:
         """
         # FIXME: Version 2: Fetch last 'n' recent topics for each stream.
         for stream_id in stream_list:
-            response = self.client.get_stream_topics(stream_id)
+            response = self._safe_client_call(self.client.get_stream_topics, stream_id)
             if response["result"] == "success":
                 self.index["topics"][stream_id] = [
                     topic["name"] for topic in response["topics"]
@@ -918,7 +940,7 @@ class Model:
         """
         url = f"/streams/{stream_id}/email_address"
 
-        response = self.client.call_endpoint(url, method="GET")
+        response = self._safe_client_call(self.client.call_endpoint, url, method="GET")
 
         if response.get("result") == "success":
             email_address = response.get("email", "")
@@ -942,8 +964,8 @@ class Model:
     def exception_safe_result(future: "Future[str]") -> str:
         try:
             return future.result()
-        except zulip.ZulipError as e:
-            return str(e)
+        except (requests.exceptions.RequestException, zulip.ZulipError) as e:
+            return str(e) or type(e).__name__
 
     def is_muted_stream(self, stream_id: int) -> bool:
         return stream_id in self.muted_streams
@@ -1415,7 +1437,9 @@ class Model:
                 # True for muting and False for unmuting.
             )
         ]
-        response = self.client.update_subscription_settings(request)
+        response = self._safe_client_call(
+            self.client.update_subscription_settings, request
+        )
         display_error_if_present(response, self.controller)
 
     def stream_id_from_name(self, stream_name: str) -> int:
@@ -1445,7 +1469,10 @@ class Model:
                 value=not self.is_pinned_stream(stream_id),
             )
         ]
-        response = self.client.update_subscription_settings(request)
+        response = self._safe_client_call(
+            self.client.update_subscription_settings, request
+        )
+        display_error_if_present(response, self.controller)
         return response["result"] == "success"
 
     def is_visual_notifications_enabled(self, stream_id: int) -> bool:
@@ -1462,7 +1489,9 @@ class Model:
                 value=not self.is_visual_notifications_enabled(stream_id),
             )
         ]
-        response = self.client.update_subscription_settings(request)
+        response = self._safe_client_call(
+            self.client.update_subscription_settings, request
+        )
         display_error_if_present(response, self.controller)
 
     def is_user_subscribed_to_stream(self, stream_id: int) -> bool:
@@ -2121,8 +2150,8 @@ class Model:
                 apply_markdown=True,
                 include_subscribers=True,
             )
-        except zulip.ZulipError as e:
-            return str(e)
+        except (requests.exceptions.RequestException, zulip.ZulipError) as e:
+            return str(e) or type(e).__name__
 
         if response["result"] == "success":
             if fetch_data:
@@ -2149,8 +2178,10 @@ class Model:
                         break
                     time.sleep(reregister_timeout)
 
-            response = self.client.get_events(
-                queue_id=queue_id, last_event_id=last_event_id
+            response = self._safe_client_call(
+                self.client.get_events,
+                queue_id=queue_id,
+                last_event_id=last_event_id,
             )
 
             if "error" in response["result"]:

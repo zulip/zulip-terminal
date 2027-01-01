@@ -5,6 +5,7 @@ from copy import deepcopy
 from typing import Any, Dict, List, Optional, Tuple
 
 import pytest
+import requests
 from pytest import param as case
 from pytest_mock import MockerFixture
 from zulip import Client, ZulipError
@@ -5046,3 +5047,160 @@ class TestModel:
         model._register_desired_events.assert_has_calls(registers)
         assert self.client.get_events.called
         assert sleep.call_count == len(registers) - 1
+
+    @pytest.mark.parametrize(
+        "exc, expected_msg",
+        [
+            case(
+                requests.exceptions.ReadTimeout("Read timed out."),
+                "Read timed out.",
+                id="read_timeout",
+            ),
+            case(
+                requests.exceptions.ConnectionError("Connection aborted."),
+                "Connection aborted.",
+                id="connection_error",
+            ),
+            case(
+                requests.exceptions.ReadTimeout(),
+                "ReadTimeout",
+                id="empty_exception_message",
+            ),
+            case(
+                ZulipError("Network error"),
+                "Network error",
+                id="zulip_error",
+            ),
+        ],
+    )
+    def test_safe_client_call_handles_network_errors(self, model, exc, expected_msg):
+        failing_call = lambda: (_ for _ in ()).throw(exc)  # noqa: E731
+        assert model._safe_client_call(failing_call) == {
+            "result": "error",
+            "msg": expected_msg,
+        }
+
+    @pytest.mark.parametrize(
+        "exc",
+        [
+            requests.exceptions.ReadTimeout("Read timed out."),
+            requests.exceptions.ConnectionError("Connection aborted."),
+            ZulipError("Network error"),
+        ],
+    )
+    def test_get_messages_handles_network_errors(
+        self, mocker, initial_data, messages_successful_response, exc
+    ):
+        self.client.register.return_value = initial_data
+        mocker.patch(MODEL + "._update_users_data_from_initial_data")
+        mocker.patch(MODEL + "._subscribe_to_streams")
+        self.classify_unread_counts = mocker.patch(
+            MODULE + ".classify_unread_counts", return_value=[]
+        )
+        self.client.get_messages.return_value = messages_successful_response
+        mocker.patch(MODULE + ".index_messages", return_value=initial_index)
+        model = Model(self.controller)
+
+        self.client.get_messages.side_effect = exc
+        result = model.get_messages(num_before=30, num_after=10, anchor=None)
+
+        assert result == str(exc)
+        self.display_error_if_present.assert_called_once_with(
+            {"result": "error", "msg": str(exc)}, self.controller
+        )
+
+    def test_init_raises_server_connection_failure_on_timeout(
+        self, mocker, initial_data
+    ):
+        self.client.register.return_value = initial_data
+        mocker.patch(MODEL + "._update_users_data_from_initial_data")
+        mocker.patch(MODEL + "._subscribe_to_streams")
+        self.classify_unread_counts = mocker.patch(
+            MODULE + ".classify_unread_counts", return_value=[]
+        )
+        self.client.get_messages.side_effect = requests.exceptions.ReadTimeout(
+            "Read timed out."
+        )
+
+        with pytest.raises(ServerConnectionFailure) as exc:
+            Model(self.controller)
+
+        assert str(exc.value) == "Read timed out. (get_messages)"
+
+    def test_get_latest_message_in_topic_handles_timeout(self, model):
+        self.client.get_messages.side_effect = requests.exceptions.ReadTimeout(
+            "Read timed out."
+        )
+
+        result = model.get_latest_message_in_topic(1, "topic")
+
+        assert result is None
+        self.display_error_if_present.assert_called_once_with(
+            {"result": "error", "msg": "Read timed out."}, self.controller
+        )
+
+    @pytest.mark.parametrize(
+        "exc",
+        [
+            requests.exceptions.ReadTimeout("Read timed out."),
+            requests.exceptions.ConnectionError("Connection aborted."),
+        ],
+    )
+    def test_poll_for_events__recovers_after_network_error(
+        self, mocker, model, raising_event, exc
+    ):
+        mocker.patch(MODEL + "._register_desired_events")
+        sleep = mocker.patch(MODULE + ".time.sleep")
+
+        self.client.get_events.side_effect = [
+            exc,
+            {
+                "events": [raising_event],
+                "result": "success",
+            },
+        ]
+
+        with pytest.raises(self.LoopEnder):
+            model.poll_for_events()
+
+        assert self.client.get_events.call_count == 2
+        sleep.assert_called_once_with(1)
+
+    @pytest.mark.parametrize(
+        "exc, expected_msg",
+        [
+            (requests.exceptions.ReadTimeout("Read timed out."), "Read timed out."),
+            (requests.exceptions.ReadTimeout(), "ReadTimeout"),
+            (
+                requests.exceptions.ConnectionError("Connection aborted."),
+                "Connection aborted.",
+            ),
+        ],
+    )
+    def test_register_desired_events_handles_network_errors(
+        self, model, exc, expected_msg
+    ):
+        self.client.register.side_effect = exc
+
+        assert model._register_desired_events() == expected_msg
+
+    def test_client_mutating_and_fetch_methods_handle_timeout(self, model):
+        timeout_exc = requests.exceptions.ReadTimeout("Read timed out.")
+        self.client.send_message.side_effect = timeout_exc
+        self.client.update_message.side_effect = timeout_exc
+        self.client.get_message_history.side_effect = timeout_exc
+        self.client.get_raw_message.side_effect = timeout_exc
+        self.client.update_subscription_settings.side_effect = timeout_exc
+        self.client.call_endpoint.side_effect = timeout_exc
+        self.client.update_presence.side_effect = timeout_exc
+
+        assert model.send_stream_message("stream", "topic", "hi") is False
+        assert model.update_private_message(1, "edited") is False
+        assert model.fetch_message_history(1) == []
+        assert model.fetch_raw_message_content(1) is None
+        assert model.toggle_stream_pinned_status(1) is False
+        assert model._fetch_stream_email_from_endpoint(1) is None
+        assert model._notify_server_of_presence() == {
+            "result": "error",
+            "msg": "Read timed out.",
+        }

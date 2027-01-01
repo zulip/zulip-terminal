@@ -6,8 +6,10 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 
 import pyperclip
 import pytest
+import requests
 from pytest import param as case
 from pytest_mock import MockerFixture
+from zulip import ZulipError
 
 from zulipterminal.config.themes import generate_theme
 from zulipterminal.core import Controller
@@ -622,3 +624,28 @@ class TestController:
             set_footer_text.assert_called_once_with()
         assert controller.is_typing_notification_in_progress is False
         assert controller.active_conversation_info == {}
+
+    @pytest.mark.parametrize(
+        "exc",
+        [
+            requests.exceptions.ReadTimeout("Read timed out."),
+            requests.exceptions.ConnectionError("Connection aborted."),
+            ZulipError("Network error"),
+        ],
+    )
+    def test_deregister_client_handles_network_errors(
+        self,
+        mocker: MockerFixture,
+        controller: Controller,
+        exc: Exception,
+    ) -> None:
+        controller.model.queue_id = "queue-1"
+        deregister = mocker.patch.object(
+            controller.client, "deregister", side_effect=exc
+        )
+
+        with pytest.raises(SystemExit) as exit_exc:
+            controller.deregister_client()
+
+        assert exit_exc.value.code == 0
+        deregister.assert_called_once_with("queue-1", 1.0)
